@@ -1,10 +1,10 @@
 from collections import Counter
+
+import httpx
 import pytest
 
 from aicandidate.providers.greenhouse import GreenhouseProvider
 from aicandidate.providers.lever import LeverProvider
-
-import httpx
 
 
 @pytest.fixture(params=["greenhouse", "lever"])

@@ -20,8 +20,3 @@ class LeverProvider(Provider):
     def extraire_offres(self, data) -> list[dict]:
         """Lever renvoie directement la liste des offres, sans enveloppe."""
         return data
-
-
-def fetch_jobs(board_tokens, client):
-    # Temporaire : garde les tests existants verts pendant le refactor
-    return LeverProvider().fetch_jobs(board_tokens, client)

@@ -4,7 +4,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from aicandidate.providers.greenhouse import fetch_jobs
+from aicandidate.providers.greenhouse import GreenhouseProvider
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -15,115 +15,27 @@ def donnees_stripe(charger_fixture):
     return charger_fixture("greenhouse_stripe.json")
 
 
-@pytest.fixture
-def donnees_doctolib(charger_fixture):
-    return charger_fixture("greenhouse_doctolib.json")
+def test_demande_les_offres_a_la_bonne_url():
+    requetes_recues = []
 
-
-def test_renvoie_les_offres_d_une_entreprise(donnees_stripe, faux_client):
-    # Ce test créé un faux serveur qui renvoie une réponse connue (la fixture) et vérifie que la fonction fetch_jobs() renvoie bien les offres attendues.
-    # Arrange : on prépare un faux serveur qui renvoie la fixture
-
-    client = faux_client(
-        {
-            "stripe": httpx.Response(200, json=donnees_stripe),
-        }
-    )
-
-    # Act : on appelle la fonction testée pour les différentes configurations
-    offres = fetch_jobs(["stripe"], client=client)
-
-    # Assert : on vérifie le résultat
-    # 1 renvoie les offres d'une entreprise
-    assert len(offres) == len(donnees_stripe["jobs"])
-
-
-def test_renvoie_les_offres_de_plusieurs_entreprises(donnees_stripe, donnees_doctolib, faux_client):
-    # Ce test créé un faux serveur qui renvoie une réponse connue (la fixture) et vérifie que la fonction fetch_jobs() renvoie bien
-    # les offres attendues pour plusieurs entreprises
-
-    client = faux_client(
-        {
-            "stripe": httpx.Response(200, json=donnees_stripe),
-            "doctolib": httpx.Response(200, json=donnees_doctolib),
-        }
-    )
-
-    # Act : on appelle la fonction testée
-    offres = fetch_jobs(["stripe", "doctolib"], client=client)
-
-    # Assert : on vérifie le résultat
-    assert len(offres) == len(donnees_stripe["jobs"]) + len(donnees_doctolib["jobs"])
-
-
-def test_chaque_offre_indique_de_quelle_entreprise_elle_vient(
-    donnees_stripe, donnees_doctolib, faux_client
-):
-    # Ce test créé un faux serveur qui renvoie une réponse connue (la fixture) et vérifie que la fonction fetch_jobs() renvoie bien
-    # des offres qui précisent le nom de l'entreprise
-
-    client = faux_client(
-        {
-            "stripe": httpx.Response(200, json=donnees_stripe),
-            "doctolib": httpx.Response(200, json=donnees_doctolib),
-        }
-    )
-
-    # Act : on appelle la fonction testée
-    offres = fetch_jobs(["stripe", "doctolib"], client=client)
-
-    # Assert : on vérifie que chaque offre contient le nom de l'entreprise
-    for offre in offres:
-        assert "board_token" in offre
-
-    compte = Counter(offre["board_token"] for offre in offres)
-    assert compte == {
-        "stripe": len(donnees_stripe["jobs"]),
-        "doctolib": len(donnees_doctolib["jobs"]),
-    }
-
-
-def test_une_entreprise_inexistante_est_ignoree(
-    donnees_stripe, donnees_doctolib, caplog, faux_client
-):
-    # Ce test créé un faux serveur qui renvoie une réponse connue (la fixture) et vérifie que la fonction fetch_jobs() renvoie bien
-    # ne prend pas en compte une entreprise qui renvoie une erreur 404, mais continue de traiter les autres entreprises
-    # et renvoie un avertissement dans la log.
-
-    # Arrange : on prépare un faux serveur qui renvoie la fixture pour stripe et doctolib, et une erreur 404 pour une entreprise inexistante
-    client = faux_client(
-        {
-            "stripe": httpx.Response(200, json=donnees_stripe),
-            "entreprise_inexistante": httpx.Response(404),
-            "doctolib": httpx.Response(200, json=donnees_doctolib),
-        }
-    )
-
-    # Act : on appelle la fonction testée
-    offres = fetch_jobs(["stripe", "entreprise_inexistante", "doctolib"], client=client)
-
-    # Assert : on vérifie le résultat
-    assert len(offres) == len(donnees_stripe["jobs"]) + len(donnees_doctolib["jobs"])
-
-    # Assert : un seul avertissement, qui mentionne l'entreprise fautive
-    avertissements = [r for r in caplog.records if r.levelname == "WARNING"]
-    assert len(avertissements) == 1
-    assert "entreprise_inexistante" in avertissements[0].getMessage()
-
-
-@pytest.mark.parametrize("code", [429, 500, 503])
-def test_signale_les_erreurs_serveur(code):
-    # Ce test créé 3 faux serveurs qui renvoient respectivement une erreur 429, 500 et 503
-    # Il nous permet de vérifier que la fonction fetch_jobs est capable d'identifier et de signaler les erreurs de serveur de greenhouse.
-
-    # Arrange : le faux serveur renvoie une erreur avec la valeur de code
-    def faux_serveur(_request):
-        return httpx.Response(code)
+    def faux_serveur(request):
+        requetes_recues.append(request)
+        return httpx.Response(200, json={"jobs": []})
 
     client = httpx.Client(transport=httpx.MockTransport(faux_serveur))
 
-    # Act + Assert: on appelle la fonction testée : on vérifie directement que python lève la bonne exception
-    with pytest.raises(httpx.HTTPStatusError) as exc_info:
-        fetch_jobs(["stripe"], client=client)
+    GreenhouseProvider().fetch_jobs(["alpha"], client=client)
 
-    assert exc_info.value.response.status_code == code
+    assert len(requetes_recues) == 1
+    requete = requetes_recues[0]
+    assert requete.url.params["content"] == "true"
+    assert requete.url.host == "boards-api.greenhouse.io"
+    assert requete.url.path == "/v1/boards/alpha/jobs"
+
+
+def test_extrait_les_offres_d_une_vraie_reponse(donnees_stripe, faux_client):
+    client = faux_client({"stripe": httpx.Response(200, json=donnees_stripe)})
+
+    offres = GreenhouseProvider().fetch_jobs(["stripe"], client=client)
+
+    assert [offre["id"] for offre in offres] == [offre["id"] for offre in donnees_stripe["jobs"]]

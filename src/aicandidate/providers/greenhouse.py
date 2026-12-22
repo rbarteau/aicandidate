@@ -18,8 +18,3 @@ class GreenhouseProvider(Provider):
 
     def extraire_offres(self, data) -> list[dict]:
         return data["jobs"]
-
-
-def fetch_jobs(board_tokens, client):
-    # Temporaire : garde les tests existants verts pendant le refactor
-    return GreenhouseProvider().fetch_jobs(board_tokens, client)

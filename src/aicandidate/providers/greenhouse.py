@@ -6,6 +6,7 @@ logger = logging.getLogger(__name__)
 
 from aicandidate.providers.base import Provider
 
+
 class GreenhouseProvider(Provider):
     nom = "greenhouse"
 

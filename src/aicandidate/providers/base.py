@@ -16,8 +16,8 @@ class Provider(ABC):
     de requête, et l'endroit où se trouvent les offres dans la réponse.
     """
 
-    @property # L'utilisation de property nous permet d'appeler `self.nom` au lieu de `self.nom()`, ce qui est plus naturel pour un attribut.
-    @abstractmethod # On définit une méthode abstraite qui oblige les sous-classes à définir un nom deplateforme
+    @property  # L'utilisation de property nous permet d'appeler `self.nom` au lieu de `self.nom()`, ce qui est plus naturel pour un attribut.
+    @abstractmethod  # On définit une méthode abstraite qui oblige les sous-classes à définir un nom deplateforme
     def nom(self) -> str:
         """Le nom de la plateforme, utilisé dans les messages de log."""
 

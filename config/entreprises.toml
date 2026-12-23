@@ -1,0 +1,13 @@
+# Entreprises à surveiller
+
+[[entreprises]]
+nom = "Doctolib"
+plateforme = "greenhouse"
+identifiant = "doctolib"
+conseil = false
+
+[[entreprises]]
+nom = "Artefact"
+plateforme = "greenhouse"
+identifiant = "artefactjobs"
+conseil = true  # cabinet de conseil data et IA

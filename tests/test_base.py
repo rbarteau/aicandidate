@@ -16,6 +16,9 @@ def test_un_provider_sans_nom_ne_peut_pas_etre_cree():
         def extraire_offres(self, data):
             return []
 
+        def vers_offre(self, brute, entreprise):
+            pass
+
     with pytest.raises(TypeError):
         # Le test réussit si la création d'une instance de ProviderSansNom lève une exception TypeError
         ProviderSansNom()

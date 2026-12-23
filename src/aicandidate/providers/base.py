@@ -5,6 +5,8 @@ from abc import ABC, abstractmethod
 
 import httpx
 
+from aicandidate.offres import Offre
+
 logger = logging.getLogger(__name__)
 
 
@@ -53,3 +55,7 @@ class Provider(ABC):
     @abstractmethod
     def extraire_offres(self, data) -> list[dict]:
         """La liste des offres, extraite de la réponse JSON de l'API."""
+
+    @abstractmethod
+    def vers_offre(self, brute: dict, entreprise: str) -> Offre:
+        """Convertit une offre brute en instance de la classe Offre."""

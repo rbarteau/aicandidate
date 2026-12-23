@@ -1,9 +1,11 @@
 BASE_URL = "https://api.lever.co/v0/postings"
 
 import logging
+from datetime import UTC, datetime
 
 logger = logging.getLogger(__name__)
 
+from aicandidate.offres import Offre
 from aicandidate.providers.base import Provider
 
 
@@ -20,3 +22,28 @@ class LeverProvider(Provider):
     def extraire_offres(self, data) -> list[dict]:
         """Lever renvoie directement la liste des offres, sans enveloppe."""
         return data
+
+    def vers_offre(self, brute: dict, entreprise: str) -> Offre:
+        # Les lieux sont dans "categories" : on prend allLocations,
+        # et à défaut le lieu principal, s'il existe
+        categories = brute.get("categories") or {}
+        lieu_principal = categories.get("location")
+        lieux = categories.get("allLocations") or ([lieu_principal] if lieu_principal else [])
+        # createdAt est en millisecondes depuis le 1er janvier 1970 (UTC)
+        created_at = brute.get("createdAt")
+        date = None
+        if created_at is not None:
+            try:
+                date = datetime.fromtimestamp(created_at / 1000, tz=UTC)
+            except (TypeError, ValueError, OverflowError, OSError):
+                logger.warning("Date illisible pour l'offre %s : %r", brute["id"], created_at)
+
+        return Offre(
+            plateforme=self.nom,
+            entreprise=entreprise,
+            id=brute["id"],
+            titre=brute["text"],
+            url=brute["hostedUrl"],
+            lieux=lieux,
+            date_derniere_publication=date,
+        )

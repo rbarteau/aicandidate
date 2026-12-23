@@ -42,9 +42,7 @@ class Provider(ABC):
                 try:
                     offres.append(self.vers_offre(brute, entreprise))
                 except (KeyError, ValidationError) as erreur:
-                    logger.warning(
-                        "Offre écartée chez %s (%s) : %s", entreprise, self.nom, erreur
-                    )
+                    logger.warning("Offre écartée chez %s (%s) : %s", entreprise, self.nom, erreur)
 
         return offres
 

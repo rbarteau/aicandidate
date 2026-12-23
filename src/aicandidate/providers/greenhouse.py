@@ -22,11 +22,14 @@ class GreenhouseProvider(Provider):
 
     def vers_offre(self, brute: dict, entreprise: str):
 
+        location = brute.get("location") or {}
+        nom = location.get("name")
+
         return Offre(
             plateforme=self.nom,
             entreprise=entreprise,
             id=str(brute["id"]),
             titre=brute["title"],
             url=brute["absolute_url"],
-            lieux=[brute["location"]["name"]] if brute["location"] else [],
+            lieux = [nom] if nom else [],
         )

@@ -51,3 +51,18 @@ def test_convertit_une_offre_brute_en_offre(donnees_stripe):
     assert offre.titre == brute["title"]
     assert offre.url == brute["absolute_url"]
     assert offre.lieux == [brute["location"]["name"]]
+
+def offre_greenhouse_minimale(**champs):
+    """Un exemple naïf d'offre brute Greenhouse avec les champs obligatoires,
+    complétée ou modifiée par les champs passés en argument, pour faciliter les tests"""
+    brute = {"id": 1, "title": "Data Scientist", "absolute_url": "https://exemple.com/1"}
+    brute.update(champs)
+    return brute
+
+@pytest.mark.parametrize("champs", [{}, {"location": None}, {"location": {"name": ""}}], ids=["sans_location", "location_nulle", "nom_vide"],)
+def test_une_offre_sans_lieu_a_une_liste_de_lieux_vide(champs):
+    brute = offre_greenhouse_minimale(**champs)
+
+    offre = GreenhouseProvider().vers_offre(brute, entreprise="alpha")
+
+    assert offre.lieux == []

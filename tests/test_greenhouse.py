@@ -38,7 +38,7 @@ def test_extrait_les_offres_d_une_vraie_reponse(donnees_stripe, faux_client):
 
     offres = GreenhouseProvider().fetch_jobs(["stripe"], client=client)
 
-    assert [offre["id"] for offre in offres] == [offre["id"] for offre in donnees_stripe["jobs"]]
+    assert [offre.id for offre in offres] == [str(offre["id"]) for offre in donnees_stripe["jobs"]]
 
 
 def test_convertit_une_offre_brute_en_offre(donnees_stripe):
@@ -63,20 +63,12 @@ def test_convertit_une_offre_brute_en_offre(donnees_stripe):
     )
 
 
-def offre_greenhouse_minimale(**champs):
-    """Un exemple naïf d'offre brute Greenhouse avec les champs obligatoires,
-    complétée ou modifiée par les champs passés en argument, pour faciliter les tests"""
-    brute = {"id": 1, "title": "Data Scientist", "absolute_url": "https://exemple.com/1"}
-    brute.update(champs)
-    return brute
-
-
 @pytest.mark.parametrize(
     "champs",
     [{}, {"location": None}, {"location": {"name": ""}}],
     ids=["sans_location", "location_nulle", "nom_vide"],
 )
-def test_une_offre_sans_lieu_a_une_liste_de_lieux_vide(champs):
+def test_une_offre_sans_lieu_a_une_liste_de_lieux_vide(champs, offre_greenhouse_minimale):
     brute = offre_greenhouse_minimale(**champs)
 
     offre = GreenhouseProvider().vers_offre(brute, entreprise="alpha")
@@ -89,7 +81,7 @@ def test_une_offre_sans_lieu_a_une_liste_de_lieux_vide(champs):
     [{}, {"updated_at": None}, {"updated_at": ""}],
     ids=["sans_date", "date_nulle", "date_vide"],
 )
-def test_une_offre_sans_date_a_une_date_nulle(champs):
+def test_une_offre_sans_date_a_une_date_nulle(champs, offre_greenhouse_minimale):
     brute = offre_greenhouse_minimale(**champs)
 
     offre = GreenhouseProvider().vers_offre(brute, entreprise="alpha")
@@ -102,7 +94,9 @@ def test_une_offre_sans_date_a_une_date_nulle(champs):
     ["hier", "2026-13-45"],
     ids=["texte", "date_impossible"],
 )
-def test_une_date_illisible_donne_une_date_nulle_et_un_avertissement(valeur, caplog):
+def test_une_date_illisible_donne_une_date_nulle_et_un_avertissement(
+    valeur, caplog, offre_greenhouse_minimale
+):
     brute = offre_greenhouse_minimale(updated_at=valeur)
 
     offre = GreenhouseProvider().vers_offre(brute, entreprise="alpha")
@@ -121,7 +115,7 @@ def test_une_date_illisible_donne_une_date_nulle_et_un_avertissement(valeur, cap
     [{}, {"content": None}, {"content": ""}],
     ids=["sans_contenu", "contenu_nul", "contenu_vide"],
 )
-def test_une_offre_sans_contenu_a_une_description_vide(champs):
+def test_une_offre_sans_contenu_a_une_description_vide(champs, offre_greenhouse_minimale):
     brute = offre_greenhouse_minimale(**champs)
 
     offre = GreenhouseProvider().vers_offre(brute, entreprise="alpha")

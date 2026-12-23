@@ -4,6 +4,7 @@ import logging
 from abc import ABC, abstractmethod
 
 import httpx
+from pydantic import ValidationError
 
 from aicandidate.offres import Offre
 
@@ -23,7 +24,7 @@ class Provider(ABC):
     def nom(self) -> str:
         """Le nom de la plateforme, utilisé dans les messages de log."""
 
-    def fetch_jobs(self, entreprises: list[str], client: httpx.Client) -> list[dict]:
+    def fetch_jobs(self, entreprises: list[str], client: httpx.Client) -> list[Offre]:
         offres = []
 
         for entreprise in entreprises:
@@ -37,10 +38,11 @@ class Provider(ABC):
             # Toute autre erreur HTTP (tout code qui n'est pas un succès 2xx) lève une exception
             response.raise_for_status()
 
-            offres_entreprise = self.extraire_offres(response.json())
-            for offre in offres_entreprise:
-                offre["board_token"] = entreprise
-            offres.extend(offres_entreprise)
+            for brute in self.extraire_offres(response.json()):
+                try:
+                    offres.append(self.vers_offre(brute, entreprise))
+                except (KeyError, ValidationError) as erreur:
+                    logger.warning("Offre écartée chez %s (%s) : %s", entreprise, self.nom, erreur)
 
         return offres
 

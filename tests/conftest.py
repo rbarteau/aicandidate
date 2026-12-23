@@ -1,4 +1,5 @@
 import json
+from itertools import count
 from pathlib import Path
 
 import httpx
@@ -34,3 +35,41 @@ def faux_client():
         return httpx.Client(transport=httpx.MockTransport(faux_serveur))
 
     return _construire
+
+
+@pytest.fixture
+def offre_greenhouse_minimale():
+    """Renvoie une fonction qui fabrique une offre brute Greenhouse valide.
+    Chaque offre fabriquée a un identifiant différent."""
+    compteur = count(1)
+
+    def _fabriquer(**champs):
+        numero = next(compteur)
+        brute = {
+            "id": numero,
+            "title": "Data Scientist",
+            "absolute_url": f"https://exemple.com/{numero}",
+        }
+        brute.update(champs)
+        return brute
+
+    return _fabriquer
+
+
+@pytest.fixture
+def offre_lever_minimale():
+    """Renvoie une fonction qui fabrique une offre brute Lever valide.
+    Chaque offre fabriquée a un identifiant différent."""
+    compteur = count(1)
+
+    def _fabriquer(**champs):
+        numero = next(compteur)
+        brute = {
+            "id": f"offre-{numero}",
+            "text": "Data Scientist",
+            "hostedUrl": f"https://exemple.com/{numero}",
+        }
+        brute.update(champs)
+        return brute
+
+    return _fabriquer

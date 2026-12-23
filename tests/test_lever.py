@@ -34,3 +34,14 @@ def test_extrait_les_offres_d_une_vraie_reponse(donnees_blablacar, faux_client):
     offres = LeverProvider().fetch_jobs(["blablacar"], client=client)
 
     assert [offre["id"] for offre in offres] == [offre["id"] for offre in donnees_blablacar]
+
+def test_convertit_une_offre_brute_en_offre(donnees_blablacar):
+    brute = donnees_blablacar[0]
+
+    offre = LeverProvider().vers_offre(brute, entreprise="blablacar")
+
+    assert offre.plateforme == "lever"
+    assert offre.entreprise == "blablacar"
+    assert offre.id == str(brute["id"])
+    assert offre.titre == brute["text"]
+    assert offre.url == brute["hostedUrl"]

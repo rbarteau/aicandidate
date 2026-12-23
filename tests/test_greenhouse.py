@@ -114,3 +114,16 @@ def test_une_date_illisible_donne_une_date_nulle_et_un_avertissement(valeur, cap
     message = avertissements[0].getMessage()
     assert str(brute["id"]) in message
     assert repr(valeur) in message
+
+
+@pytest.mark.parametrize(
+    "champs",
+    [{}, {"content": None}, {"content": ""}],
+    ids=["sans_contenu", "contenu_nul", "contenu_vide"],
+)
+def test_une_offre_sans_contenu_a_une_description_vide(champs):
+    brute = offre_greenhouse_minimale(**champs)
+
+    offre = GreenhouseProvider().vers_offre(brute, entreprise="alpha")
+
+    assert offre.description == ""

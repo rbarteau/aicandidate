@@ -109,3 +109,27 @@ def test_une_date_illisible_donne_une_date_nulle_et_un_avertissement(valeur, cap
     message = avertissements[0].getMessage()
     assert brute["id"] in message
     assert repr(valeur) in message
+
+
+@pytest.mark.parametrize(
+    "champs",
+    [
+        {},
+        {"description": None, "lists": None, "additional": None},
+    ],
+    ids=["sans_contenu", "champs_nuls"],
+)
+def test_une_offre_sans_contenu_ne_fait_pas_planter_la_conversion(champs):
+    brute = offre_lever_minimale(**champs)
+
+    offre = LeverProvider().vers_offre(brute, entreprise="alpha")
+
+    assert "<" not in offre.description
+
+
+def test_une_section_sans_contenu_garde_son_titre():
+    brute = offre_lever_minimale(lists=[{"text": "Your qualifications"}])
+
+    offre = LeverProvider().vers_offre(brute, entreprise="alpha")
+
+    assert offre.description == "Your qualifications"

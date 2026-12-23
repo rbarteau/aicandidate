@@ -39,6 +39,15 @@ class LeverProvider(Provider):
                 date = datetime.fromtimestamp(created_at / 1000, tz=UTC)
             except (TypeError, ValueError, OverflowError, OSError):
                 logger.warning("Date illisible pour l'offre %s : %r", brute["id"], created_at)
+        # Les versions "Plain" de Lever sont parfois incomplètes :
+        # on reconstruit la description à partir du HTML.
+        morceaux = [brute.get("description") or ""]
+        for section in brute.get("lists") or []:
+            titre_section = html.escape(section.get("text") or "")
+            morceaux.append(f"<h3>{titre_section}</h3>")
+            morceaux.append(section.get("content") or "")
+        morceaux.append(brute.get("additional") or "")
+        description = html_vers_texte("".join(morceaux))
 
         return Offre(
             plateforme=self.nom,
@@ -48,5 +57,5 @@ class LeverProvider(Provider):
             url=brute["hostedUrl"],
             lieux=lieux,
             date_derniere_publication=date,
-            description=html_vers_texte(html.unescape(brute.get("description", {}))),
+            description=description,
         )

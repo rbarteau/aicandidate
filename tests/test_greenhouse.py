@@ -75,3 +75,16 @@ def test_une_offre_sans_lieu_a_une_liste_de_lieux_vide(champs):
     offre = GreenhouseProvider().vers_offre(brute, entreprise="alpha")
 
     assert offre.lieux == []
+
+
+@pytest.mark.parametrize(
+    "champs",
+    [{}, {"updated_at": None}, {"updated_at": ""}],
+    ids=["sans_date", "date_nulle", "date_vide"],
+)
+def test_une_offre_sans_date_a_une_date_nulle(champs):
+    brute = offre_greenhouse_minimale(**champs)
+
+    offre = GreenhouseProvider().vers_offre(brute, entreprise="alpha")
+
+    assert offre.date_derniere_publication is None

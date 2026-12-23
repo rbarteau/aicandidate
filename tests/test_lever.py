@@ -71,3 +71,16 @@ def test_une_offre_sans_lieu_a_une_liste_de_lieux_vide(champs):
     offre = LeverProvider().vers_offre(brute, entreprise="alpha")
 
     assert offre.lieux == []
+
+
+@pytest.mark.parametrize(
+    "champs",
+    [{}, {"createdAt": None}],
+    ids=["sans_date", "date_nulle"],
+)
+def test_une_offre_sans_date_a_une_date_nulle(champs):
+    brute = offre_lever_minimale(**champs)
+
+    offre = LeverProvider().vers_offre(brute, entreprise="alpha")
+
+    assert offre.date_derniere_publication is None

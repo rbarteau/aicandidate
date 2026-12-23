@@ -109,3 +109,22 @@ def test_renvoie_des_objets_offre(plateforme, faux_client):
     offres = provider.fetch_jobs(["alpha"], client=client)
 
     assert all(isinstance(offre, Offre) for offre in offres)
+
+
+def test_une_offre_invalide_est_ecartee_avec_un_avertissement(plateforme, faux_client, caplog):
+    provider, emballer, fabriquer = plateforme
+    invalide = fabriquer()
+    del invalide["id"]
+    client = faux_client(
+        {"alpha": httpx.Response(200, json=emballer([fabriquer(), invalide, fabriquer()]))}
+    )
+
+    offres = provider.fetch_jobs(["alpha"], client=client)
+
+    # Les offres valides sont conservées, l'invalide est écartée
+    assert len(offres) == 2
+
+    # Un avertissement signale l'offre écartée, avec son entreprise
+    avertissements = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(avertissements) == 1
+    assert "alpha" in avertissements[0].getMessage()

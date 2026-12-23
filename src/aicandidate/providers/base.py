@@ -4,6 +4,7 @@ import logging
 from abc import ABC, abstractmethod
 
 import httpx
+from pydantic import ValidationError
 
 from aicandidate.offres import Offre
 
@@ -38,7 +39,12 @@ class Provider(ABC):
             response.raise_for_status()
 
             for brute in self.extraire_offres(response.json()):
-                offres.append(self.vers_offre(brute, entreprise))
+                try:
+                    offres.append(self.vers_offre(brute, entreprise))
+                except (KeyError, ValidationError) as erreur:
+                    logger.warning(
+                        "Offre écartée chez %s (%s) : %s", entreprise, self.nom, erreur
+                    )
 
         return offres
 

@@ -47,3 +47,24 @@ def test_convertit_une_offre_brute_en_offre(donnees_blablacar):
     assert offre.titre == brute["text"]
     assert offre.url == brute["hostedUrl"]
     assert offre.lieux == brute["categories"]["allLocations"]
+
+
+def offre_lever_minimale(**champs):
+    """Un exemple naïf d'offre brute Lever avec les champs obligatoires,
+    complétée ou modifiée par les champs passés en argument, pour faciliter les tests"""
+    brute = {"id": "a", "text": "Data Scientist", "hostedUrl": "https://exemple.com/1"}
+    brute.update(champs)
+    return brute
+
+
+@pytest.mark.parametrize(
+    "champs",
+    [{}, {"categories": None}, {"categories": {"allLocations": []}}],
+    ids=["sans_categories", "categories_null", "allLocations_vides"],
+)
+def test_une_offre_sans_lieu_a_une_liste_de_lieux_vide(champs):
+    brute = offre_lever_minimale(**champs)
+
+    offre = LeverProvider().vers_offre(brute, entreprise="alpha")
+
+    assert offre.lieux == []

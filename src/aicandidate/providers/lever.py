@@ -22,14 +22,18 @@ class LeverProvider(Provider):
         """Lever renvoie directement la liste des offres, sans enveloppe."""
         return data
 
-    def vers_offre(self, brute: dict, entreprise: str):
+    def vers_offre(self, brute: dict, entreprise: str) -> Offre:
+        # Les lieux sont dans "categories" : on prend allLocations,
+        # et à défaut le lieu principal, s'il existe
+        categories = brute.get("categories") or {}
+        lieu_principal = categories.get("location")
+        lieux = categories.get("allLocations") or ([lieu_principal] if lieu_principal else [])
+
         return Offre(
             plateforme=self.nom,
             entreprise=entreprise,
-            id=str(brute["id"]),
+            id=brute["id"],
             titre=brute["text"],
             url=brute["hostedUrl"],
-            lieux=[cat for cat in brute["categories"]["allLocations"]]
-            if brute["categories"]["allLocations"]
-            else [],
+            lieux=lieux,
         )

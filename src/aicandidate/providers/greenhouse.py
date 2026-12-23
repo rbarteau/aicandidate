@@ -31,5 +31,5 @@ class GreenhouseProvider(Provider):
             id=str(brute["id"]),
             titre=brute["title"],
             url=brute["absolute_url"],
-            lieux = [nom] if nom else [],
+            lieux=[nom] if nom else [],
         )

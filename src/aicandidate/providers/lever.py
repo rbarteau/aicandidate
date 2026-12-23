@@ -46,4 +46,5 @@ class LeverProvider(Provider):
             url=brute["hostedUrl"],
             lieux=lieux,
             date_derniere_publication=date,
+            description="",
         )

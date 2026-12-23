@@ -1,13 +1,137 @@
 # Entreprises à surveiller
+#
+# Chaque bloc [[entreprises]] décrit une entreprise :
+#   nom          : nom lisible, pour l'affichage et le prompt du LLM
+#   plateforme   : "greenhouse" ou "lever"
+#   identifiant  : l'identifiant de l'entreprise dans l'API de sa plateforme
+#   conseil      : true pour un cabinet de conseil (facultatif, false par défaut)
+#
+# Identifiants vérifiés en octobre 2026 : à revérifier de temps en temps,
+# les entreprises changent parfois d'outil de recrutement (Mistral l'a fait).
+
+# --- Greenhouse --------------------------------------------------------------
 
 [[entreprises]]
 nom = "Doctolib"
 plateforme = "greenhouse"
 identifiant = "doctolib"
-conseil = false
+
+[[entreprises]]
+nom = "Datadog"
+plateforme = "greenhouse"
+identifiant = "datadog"
+
+[[entreprises]]
+nom = "Mirakl"
+plateforme = "greenhouse"
+identifiant = "mirakl"
+
+[[entreprises]]
+nom = "Dashlane"
+plateforme = "greenhouse"
+identifiant = "dashlane"
+
+[[entreprises]]
+nom = "Ivalua"
+plateforme = "greenhouse"
+identifiant = "ivalua"
+
+[[entreprises]]
+nom = "Shift Technology"
+plateforme = "greenhouse"
+identifiant = "shifttechnology"
+
+[[entreprises]]
+nom = "Helsing"
+plateforme = "greenhouse"
+identifiant = "helsing"
+
+[[entreprises]]
+nom = "Anthropic"
+plateforme = "greenhouse"
+identifiant = "anthropic"
+
+[[entreprises]]
+nom = "Algolia"
+plateforme = "greenhouse"
+identifiant = "algolia"
+
+[[entreprises]]
+nom = "Dataiku"
+plateforme = "greenhouse"
+identifiant = "dataikujobs"  # à vérifier : "dataiku" existe aussi
+
+[[entreprises]]
+nom = "TheFork"
+plateforme = "greenhouse"
+identifiant = "thefork"
+
+[[entreprises]]
+nom = "Airbnb"
+plateforme = "greenhouse"
+identifiant = "airbnb"
+
+[[entreprises]]
+nom = "Databricks"
+plateforme = "greenhouse"
+identifiant = "databricks"
+
+[[entreprises]]
+nom = "MongoDB"
+plateforme = "greenhouse"
+identifiant = "mongodb"
 
 [[entreprises]]
 nom = "Artefact"
 plateforme = "greenhouse"
 identifiant = "artefactjobs"
-conseil = true  # cabinet de conseil data et IA
+conseil = true
+
+# --- Lever -------------------------------------------------------------------
+
+[[entreprises]]
+nom = "Qonto"
+plateforme = "lever"
+identifiant = "qonto"
+
+[[entreprises]]
+nom = "BlaBlaCar"
+plateforme = "lever"
+identifiant = "blablacar"
+
+[[entreprises]]
+nom = "Veepee"
+plateforme = "lever"
+identifiant = "veepee"
+
+[[entreprises]]
+nom = "Swile"
+plateforme = "lever"
+identifiant = "swile"
+
+[[entreprises]]
+nom = "Pigment"
+plateforme = "lever"
+identifiant = "pigment"
+
+[[entreprises]]
+nom = "Theodo"
+plateforme = "lever"
+identifiant = "theodo"
+conseil = true
+
+[[entreprises]]
+nom = "Ekimetrics"
+plateforme = "lever"
+identifiant = "ekimetrics"
+conseil = true
+
+# --- En attente : instance européenne, pas encore gérée ---------------------
+#
+# Owkin      (greenhouse, "owkin")       : boards-api.eu.greenhouse.io
+# Mangopay   (greenhouse, "mangopay")    : boards-api.eu.greenhouse.io
+# Capfi      (greenhouse, "capfigroupe") : boards-api.eu.greenhouse.io, conseil
+#
+# --- Retirées ----------------------------------------------------------------
+#
+# Mistral AI (lever, "mistral") : plus aucune offre publiée sur Lever

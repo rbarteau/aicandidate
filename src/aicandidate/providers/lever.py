@@ -5,6 +5,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 from aicandidate.providers.base import Provider
+from aicandidate.offres import Offre
 
 
 class LeverProvider(Provider):
@@ -20,3 +21,12 @@ class LeverProvider(Provider):
     def extraire_offres(self, data) -> list[dict]:
         """Lever renvoie directement la liste des offres, sans enveloppe."""
         return data
+
+    def vers_offre(self, brute: dict, entreprise: str):
+        return Offre(
+            plateforme=self.nom,
+            entreprise=entreprise,
+            id=str(brute["id"]),
+            titre=brute["text"],
+            url=brute["hostedUrl"],
+        )

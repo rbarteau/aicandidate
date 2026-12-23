@@ -5,6 +5,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 from aicandidate.providers.base import Provider
+from aicandidate.offres import Offre
 
 
 class GreenhouseProvider(Provider):
@@ -18,3 +19,13 @@ class GreenhouseProvider(Provider):
 
     def extraire_offres(self, data) -> list[dict]:
         return data["jobs"]
+
+    def vers_offre(self, brute: dict, entreprise: str):
+
+        return Offre(
+            plateforme=self.nom,
+            entreprise=entreprise,
+            id=str(brute["id"]),
+            titre=brute["title"],
+            url=brute["absolute_url"],
+        )

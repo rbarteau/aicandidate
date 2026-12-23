@@ -3,6 +3,7 @@ from collections import Counter
 import httpx
 import pytest
 
+from aicandidate.offres import Offre
 from aicandidate.providers.greenhouse import GreenhouseProvider
 from aicandidate.providers.lever import LeverProvider
 
@@ -42,7 +43,7 @@ def test_chaque_offre_indique_de_quelle_entreprise_elle_vient(plateforme, faux_c
 
     offres = provider.fetch_jobs(["alpha", "beta"], client=client)
 
-    assert Counter(offre["board_token"] for offre in offres) == {"alpha": 2, "beta": 1}
+    assert Counter(offre.entreprise for offre in offres) == {"alpha": 2, "beta": 1}
 
 
 def test_une_entreprise_inexistante_est_ignoree(plateforme, faux_client, caplog):
@@ -99,3 +100,12 @@ def test_une_entreprise_sans_offre_est_un_cas_normal(plateforme, faux_client, ca
     # Assert : aucun avertissement, puisque ce n'est pas une erreur
     avertissements = [r for r in caplog.records if r.levelname == "WARNING"]
     assert avertissements == []
+
+
+def test_renvoie_des_objets_offre(plateforme, faux_client):
+    provider, emballer, fabriquer = plateforme
+    client = faux_client({"alpha": httpx.Response(200, json=emballer([fabriquer()]))})
+
+    offres = provider.fetch_jobs(["alpha"], client=client)
+
+    assert all(isinstance(offre, Offre) for offre in offres)

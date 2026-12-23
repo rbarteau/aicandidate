@@ -1,5 +1,6 @@
 BASE_URL = "https://api.lever.co/v0/postings"
 
+import html
 import logging
 from datetime import UTC, datetime
 
@@ -7,6 +8,7 @@ logger = logging.getLogger(__name__)
 
 from aicandidate.offres import Offre
 from aicandidate.providers.base import Provider
+from aicandidate.texte import html_vers_texte
 
 
 class LeverProvider(Provider):
@@ -46,5 +48,5 @@ class LeverProvider(Provider):
             url=brute["hostedUrl"],
             lieux=lieux,
             date_derniere_publication=date,
-            description="",
+            description=html_vers_texte(html.unescape(brute.get("description", {}))),
         )

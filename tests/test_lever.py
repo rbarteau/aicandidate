@@ -50,6 +50,12 @@ def test_convertit_une_offre_brute_en_offre(donnees_blablacar):
     assert offre.url == brute["hostedUrl"]
     assert offre.lieux == brute["categories"]["allLocations"]
     assert offre.date_derniere_publication == datetime(2026, 9, 17, 6, 35, 11, 138000, tzinfo=UTC)
+    assert "<" not in offre.description
+    assert "&lt;" not in offre.description
+    assert (
+        "We are looking for a Compensation & Benefits Specialist with 5+ years of hands-on "
+        "experience to support, evolve and operate our global C&B programs." in offre.description
+    )
 
 
 def offre_lever_minimale(**champs):

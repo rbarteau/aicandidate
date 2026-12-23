@@ -1,6 +1,7 @@
 BASE_URL = "https://api.lever.co/v0/postings"
 
 import logging
+from datetime import UTC, datetime
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,9 @@ class LeverProvider(Provider):
         categories = brute.get("categories") or {}
         lieu_principal = categories.get("location")
         lieux = categories.get("allLocations") or ([lieu_principal] if lieu_principal else [])
+        # createdAt est en millisecondes depuis le 1er janvier 1970 (UTC)
+        created_at = brute.get("createdAt")
+        date = datetime.fromtimestamp(created_at / 1000, tz=UTC) if created_at is not None else None
 
         return Offre(
             plateforme=self.nom,
@@ -36,4 +40,5 @@ class LeverProvider(Provider):
             titre=brute["text"],
             url=brute["hostedUrl"],
             lieux=lieux,
+            date_derniere_publication=date,
         )

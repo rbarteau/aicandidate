@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import httpx
 import pytest
 
@@ -47,6 +49,7 @@ def test_convertit_une_offre_brute_en_offre(donnees_blablacar):
     assert offre.titre == brute["text"]
     assert offre.url == brute["hostedUrl"]
     assert offre.lieux == brute["categories"]["allLocations"]
+    assert offre.date_derniere_publication == datetime(2026, 9, 17, 6, 35, 11, 138000, tzinfo=UTC)
 
 
 def offre_lever_minimale(**champs):

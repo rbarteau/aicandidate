@@ -9,3 +9,4 @@ class Offre(BaseModel):
     id: str
     titre: str
     url: str
+    lieux: list[str] = []

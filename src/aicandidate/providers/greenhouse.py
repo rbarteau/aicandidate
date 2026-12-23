@@ -4,8 +4,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-from aicandidate.providers.base import Provider
 from aicandidate.offres import Offre
+from aicandidate.providers.base import Provider
 
 
 class GreenhouseProvider(Provider):
@@ -28,4 +28,5 @@ class GreenhouseProvider(Provider):
             id=str(brute["id"]),
             titre=brute["title"],
             url=brute["absolute_url"],
+            lieux=[brute["location"]["name"]] if brute["location"] else [],
         )

@@ -1,7 +1,6 @@
 import pytest
 
 from aicandidate.providers.base import Provider
-from aicandidate.offres import Offre
 
 
 def test_un_provider_sans_nom_ne_peut_pas_etre_cree():

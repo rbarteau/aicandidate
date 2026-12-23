@@ -39,6 +39,7 @@ def test_extrait_les_offres_d_une_vraie_reponse(donnees_stripe, faux_client):
 
     assert [offre["id"] for offre in offres] == [offre["id"] for offre in donnees_stripe["jobs"]]
 
+
 def test_convertit_une_offre_brute_en_offre(donnees_stripe):
     brute = donnees_stripe["jobs"][0]
 
@@ -49,3 +50,4 @@ def test_convertit_une_offre_brute_en_offre(donnees_stripe):
     assert offre.id == str(brute["id"])
     assert offre.titre == brute["title"]
     assert offre.url == brute["absolute_url"]
+    assert offre.lieux == [brute["location"]["name"]]

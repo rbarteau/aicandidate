@@ -4,8 +4,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-from aicandidate.providers.base import Provider
 from aicandidate.offres import Offre
+from aicandidate.providers.base import Provider
 
 
 class LeverProvider(Provider):
@@ -29,4 +29,7 @@ class LeverProvider(Provider):
             id=str(brute["id"]),
             titre=brute["text"],
             url=brute["hostedUrl"],
+            lieux=[cat for cat in brute["categories"]["allLocations"]]
+            if brute["categories"]["allLocations"]
+            else [],
         )

@@ -38,3 +38,14 @@ def test_extrait_les_offres_d_une_vraie_reponse(donnees_stripe, faux_client):
     offres = GreenhouseProvider().fetch_jobs(["stripe"], client=client)
 
     assert [offre["id"] for offre in offres] == [offre["id"] for offre in donnees_stripe["jobs"]]
+
+def test_convertit_une_offre_brute_en_offre(donnees_stripe):
+    brute = donnees_stripe["jobs"][0]
+
+    offre = GreenhouseProvider().vers_offre(brute, entreprise="stripe")
+
+    assert offre.plateforme == "greenhouse"
+    assert offre.entreprise == "stripe"
+    assert offre.id == str(brute["id"])
+    assert offre.titre == brute["title"]
+    assert offre.url == brute["absolute_url"]

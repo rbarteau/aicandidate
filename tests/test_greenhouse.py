@@ -1,3 +1,4 @@
+from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -51,6 +52,8 @@ def test_convertit_une_offre_brute_en_offre(donnees_stripe):
     assert offre.titre == brute["title"]
     assert offre.url == brute["absolute_url"]
     assert offre.lieux == [brute["location"]["name"]]
+    assert offre.date_derniere_publication == datetime.fromisoformat(brute["updated_at"])
+    assert offre.date_derniere_publication.tzinfo is not None
 
 
 def offre_greenhouse_minimale(**champs):

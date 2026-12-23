@@ -1,6 +1,7 @@
 BASE_URL = "https://boards-api.greenhouse.io/v1/boards"
 
 import logging
+from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,7 @@ class GreenhouseProvider(Provider):
 
         location = brute.get("location") or {}
         nom = location.get("name")
+        updated_at = brute.get("updated_at")
 
         return Offre(
             plateforme=self.nom,
@@ -32,4 +34,5 @@ class GreenhouseProvider(Provider):
             titre=brute["title"],
             url=brute["absolute_url"],
             lieux=[nom] if nom else [],
+            date_derniere_publication=datetime.fromisoformat(updated_at) if updated_at else None,
         )

@@ -84,3 +84,22 @@ def test_une_offre_sans_date_a_une_date_nulle(champs):
     offre = LeverProvider().vers_offre(brute, entreprise="alpha")
 
     assert offre.date_derniere_publication is None
+
+
+@pytest.mark.parametrize(
+    "valeur",
+    ["hier", 10**20],
+    ids=["chaine", "nombre_absurde"],
+)
+def test_une_date_illisible_donne_une_date_nulle_et_un_avertissement(valeur, caplog):
+    brute = offre_lever_minimale(createdAt=valeur)
+
+    offre = LeverProvider().vers_offre(brute, entreprise="alpha")
+
+    assert offre.date_derniere_publication is None
+
+    avertissements = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(avertissements) == 1
+    message = avertissements[0].getMessage()
+    assert brute["id"] in message
+    assert repr(valeur) in message

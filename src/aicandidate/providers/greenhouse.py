@@ -21,11 +21,18 @@ class GreenhouseProvider(Provider):
     def extraire_offres(self, data) -> list[dict]:
         return data["jobs"]
 
-    def vers_offre(self, brute: dict, entreprise: str):
+    def vers_offre(self, brute: dict, entreprise: str) -> Offre:
 
         location = brute.get("location") or {}
-        nom = location.get("name")
+        nom_lieu = location.get("name")
         updated_at = brute.get("updated_at")
+        date = None
+
+        if updated_at:
+            try:
+                date = datetime.fromisoformat(updated_at)
+            except ValueError:
+                logger.warning("Date illisible pour l'offre %s : %r", brute["id"], updated_at)
 
         return Offre(
             plateforme=self.nom,
@@ -33,6 +40,6 @@ class GreenhouseProvider(Provider):
             id=str(brute["id"]),
             titre=brute["title"],
             url=brute["absolute_url"],
-            lieux=[nom] if nom else [],
-            date_derniere_publication=datetime.fromisoformat(updated_at) if updated_at else None,
+            lieux=[nom_lieu] if nom_lieu else [],
+            date_derniere_publication=date,
         )

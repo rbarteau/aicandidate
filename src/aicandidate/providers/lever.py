@@ -31,7 +31,12 @@ class LeverProvider(Provider):
         lieux = categories.get("allLocations") or ([lieu_principal] if lieu_principal else [])
         # createdAt est en millisecondes depuis le 1er janvier 1970 (UTC)
         created_at = brute.get("createdAt")
-        date = datetime.fromtimestamp(created_at / 1000, tz=UTC) if created_at is not None else None
+        date = None
+        if created_at is not None:
+            try:
+                date = datetime.fromtimestamp(created_at / 1000, tz=UTC)
+            except (TypeError, ValueError, OverflowError, OSError):
+                logger.warning("Date illisible pour l'offre %s : %r", brute["id"], created_at)
 
         return Offre(
             plateforme=self.nom,

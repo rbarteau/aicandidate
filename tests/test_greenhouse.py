@@ -88,3 +88,22 @@ def test_une_offre_sans_date_a_une_date_nulle(champs):
     offre = GreenhouseProvider().vers_offre(brute, entreprise="alpha")
 
     assert offre.date_derniere_publication is None
+
+
+@pytest.mark.parametrize(
+    "valeur",
+    ["hier", "2026-13-45"],
+    ids=["texte", "date_impossible"],
+)
+def test_une_date_illisible_donne_une_date_nulle_et_un_avertissement(valeur, caplog):
+    brute = offre_greenhouse_minimale(updated_at=valeur)
+
+    offre = GreenhouseProvider().vers_offre(brute, entreprise="alpha")
+
+    assert offre.date_derniere_publication is None
+
+    avertissements = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(avertissements) == 1
+    message = avertissements[0].getMessage()
+    assert str(brute["id"]) in message
+    assert repr(valeur) in message

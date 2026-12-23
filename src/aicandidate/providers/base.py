@@ -1,0 +1,55 @@
+"""Logique commune à toutes les sources d'offres d'emploi."""
+
+import logging
+from abc import ABC, abstractmethod
+
+import httpx
+
+logger = logging.getLogger(__name__)
+
+
+class Provider(ABC):
+    """Collecte les offres d'une liste d'entreprises sur une plateforme.
+
+    L'algorithme de collecte est écrit une seule fois, ici. Chaque sous-classe
+    ne fournit que ce qui est propre à sa plateforme : l'URL, les paramètres
+    de requête, et l'endroit où se trouvent les offres dans la réponse.
+    """
+
+    @property  # L'utilisation de property nous permet d'appeler `self.nom` au lieu de `self.nom()`, ce qui est plus naturel pour un attribut.
+    @abstractmethod  # On définit une méthode abstraite qui oblige les sous-classes à définir un nom deplateforme
+    def nom(self) -> str:
+        """Le nom de la plateforme, utilisé dans les messages de log."""
+
+    def fetch_jobs(self, entreprises: list[str], client: httpx.Client) -> list[dict]:
+        offres = []
+
+        for entreprise in entreprises:
+            response = client.get(self.url(entreprise), params=self.params())
+
+            # Entreprise introuvable : on la signale et on passe à la suivante
+            if response.status_code == 404:
+                logger.warning("Entreprise introuvable sur %s : %s", self.nom, entreprise)
+                continue
+
+            # Toute autre erreur HTTP (tout code qui n'est pas un succès 2xx) lève une exception
+            response.raise_for_status()
+
+            offres_entreprise = self.extraire_offres(response.json())
+            for offre in offres_entreprise:
+                offre["board_token"] = entreprise
+            offres.extend(offres_entreprise)
+
+        return offres
+
+    @abstractmethod
+    def url(self, entreprise: str) -> str:
+        """L'URL qui liste les offres d'une entreprise."""
+
+    @abstractmethod
+    def params(self) -> dict:
+        """Les paramètres de requête à ajouter à l'URL."""
+
+    @abstractmethod
+    def extraire_offres(self, data) -> list[dict]:
+        """La liste des offres, extraite de la réponse JSON de l'API."""

@@ -50,6 +50,12 @@ def test_convertit_une_offre_brute_en_offre(donnees_blablacar):
     assert offre.url == brute["hostedUrl"]
     assert offre.lieux == brute["categories"]["allLocations"]
     assert offre.date_derniere_publication == datetime(2026, 9, 17, 6, 35, 11, 138000, tzinfo=UTC)
+    assert "<" not in offre.description
+    assert "&lt;" not in offre.description
+    assert (
+        "We are looking for a Compensation & Benefits Specialist with 5+ years of hands-on "
+        "experience to support, evolve and operate our global C&B programs." in offre.description
+    )
 
 
 def offre_lever_minimale(**champs):
@@ -103,3 +109,27 @@ def test_une_date_illisible_donne_une_date_nulle_et_un_avertissement(valeur, cap
     message = avertissements[0].getMessage()
     assert brute["id"] in message
     assert repr(valeur) in message
+
+
+@pytest.mark.parametrize(
+    "champs",
+    [
+        {},
+        {"description": None, "lists": None, "additional": None},
+    ],
+    ids=["sans_contenu", "champs_nuls"],
+)
+def test_une_offre_sans_contenu_ne_fait_pas_planter_la_conversion(champs):
+    brute = offre_lever_minimale(**champs)
+
+    offre = LeverProvider().vers_offre(brute, entreprise="alpha")
+
+    assert "<" not in offre.description
+
+
+def test_une_section_sans_contenu_garde_son_titre():
+    brute = offre_lever_minimale(lists=[{"text": "Your qualifications"}])
+
+    offre = LeverProvider().vers_offre(brute, entreprise="alpha")
+
+    assert offre.description == "Your qualifications"

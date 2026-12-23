@@ -54,6 +54,13 @@ def test_convertit_une_offre_brute_en_offre(donnees_stripe):
     assert offre.lieux == [brute["location"]["name"]]
     assert offre.date_derniere_publication == datetime.fromisoformat(brute["updated_at"])
     assert offre.date_derniere_publication.tzinfo is not None
+    assert "<" not in offre.description
+    assert "&lt;" not in offre.description
+    assert (
+        "Abuse Operations is the front-line incident response and remediation function "
+        "handling active product abuse and fraud impacting Stripe and its merchants."
+        in offre.description
+    )
 
 
 def offre_greenhouse_minimale(**champs):
@@ -107,3 +114,16 @@ def test_une_date_illisible_donne_une_date_nulle_et_un_avertissement(valeur, cap
     message = avertissements[0].getMessage()
     assert str(brute["id"]) in message
     assert repr(valeur) in message
+
+
+@pytest.mark.parametrize(
+    "champs",
+    [{}, {"content": None}, {"content": ""}],
+    ids=["sans_contenu", "contenu_nul", "contenu_vide"],
+)
+def test_une_offre_sans_contenu_a_une_description_vide(champs):
+    brute = offre_greenhouse_minimale(**champs)
+
+    offre = GreenhouseProvider().vers_offre(brute, entreprise="alpha")
+
+    assert offre.description == ""

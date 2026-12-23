@@ -17,3 +17,4 @@ class Offre(BaseModel):
         description="Date la plus récente indiquant que l'offre est active : "
         "Date de dernière mise à jour de l'offre chez Greenhouse et Date de création chez Lever.",
     )
+    description: str

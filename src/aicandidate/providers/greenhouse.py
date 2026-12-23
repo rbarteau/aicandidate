@@ -1,7 +1,10 @@
 BASE_URL = "https://boards-api.greenhouse.io/v1/boards"
 
+import html
 import logging
 from datetime import datetime
+
+from aicandidate.texte import html_vers_texte
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +37,9 @@ class GreenhouseProvider(Provider):
             except ValueError:
                 logger.warning("Date illisible pour l'offre %s : %r", brute["id"], updated_at)
 
+        contenu = brute.get("content") or ""
+        description = html_vers_texte(html.unescape(contenu))
+
         return Offre(
             plateforme=self.nom,
             entreprise=entreprise,
@@ -42,4 +48,5 @@ class GreenhouseProvider(Provider):
             url=brute["absolute_url"],
             lieux=[nom_lieu] if nom_lieu else [],
             date_derniere_publication=date,
+            description=description,
         )

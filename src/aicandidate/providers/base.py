@@ -28,15 +28,22 @@ class Provider(ABC):
         offres = []
 
         for entreprise in entreprises:
-            response = client.get(self.url(entreprise), params=self.params())
+            try:
+                response = client.get(self.url(entreprise), params=self.params())
 
-            # Entreprise introuvable : on la signale et on passe à la suivante
-            if response.status_code == 404:
-                logger.warning("Entreprise introuvable sur %s : %s", self.nom, entreprise)
+                # Entreprise introuvable : on la signale et on passe à la suivante
+                if response.status_code == 404:
+                    logger.warning("Entreprise introuvable sur %s : %s", self.nom, entreprise)
+                    continue
+
+                # Toute autre erreur HTTP (tout code qui n'est pas un succès 2xx) lève une exception
+                response.raise_for_status()
+
+            # Panne réseau (délai dépassé, connexion impossible) ou erreur serveur :
+            # on ignore cette entreprise, sans interrompre la collecte des autres
+            except (httpx.TransportError, httpx.HTTPStatusError) as erreur:
+                logger.warning("Entreprise ignorée sur %s : %s (%s)", self.nom, entreprise, erreur)
                 continue
-
-            # Toute autre erreur HTTP (tout code qui n'est pas un succès 2xx) lève une exception
-            response.raise_for_status()
 
             for brute in self.extraire_offres(response.json()):
                 try:

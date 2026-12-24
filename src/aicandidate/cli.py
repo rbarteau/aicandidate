@@ -1,8 +1,8 @@
 """Point d'entrée en ligne de commande d'AICandidate."""
-import sys
 
 import argparse
 import logging
+import sys
 from pathlib import Path
 
 import httpx
@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> None:
     # alphabets asiatiques...) présents dans les titres d'offres.
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
-    
+
     parser = argparse.ArgumentParser(prog="aicandidate")
     sous_commandes = parser.add_subparsers(dest="commande", required=True)
 

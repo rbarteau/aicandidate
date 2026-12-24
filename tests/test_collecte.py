@@ -23,4 +23,3 @@ def test_collecte_les_offres_des_deux_plateformes(
     offres = collecter(entreprises, client=client)
 
     assert sorted(offre.entreprise for offre in offres) == ["alpha", "beta", "beta", "gamma"]
-

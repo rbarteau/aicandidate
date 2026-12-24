@@ -19,18 +19,24 @@ def charger_fixture():  # aucun paramètre pour pytest
 
 @pytest.fixture
 def faux_client():
-    """Construit un client httpx dont le faux serveur renvoie, pour chaque
-    identifiant d'entreprise, la réponse prévue dans le dictionnaire `reponses`."""
+    """Renvoie une fonction qui construit un client httpx dont le faux serveur répond,
+    pour chaque identifiant d'entreprise, ce que prévoit le dictionnaire
+    `reponse_par_entreprise` : une réponse, ou une exception à lever."""
 
-    # la fixture ne peut pas prendre de paramètre, donc on renvoie une fonction qui prend le paramètre
+    # La fixture ne peut pas recevoir le dictionnaire de réponses en paramètre :
+    # elle renvoie donc une fonction, que le test appellera avec ce dictionnaire.
     def _construire(reponse_par_entreprise):
         def faux_serveur(request):
             # greenhouse : "/v1/boards/stripe/jobs" -> ["", "v1", "boards", "stripe", "jobs"]
-            # lever : "/v0/postings/blablacar" -> ["", "v0", "postings", "blablacar"]
+            # lever      : "/v0/postings/blablacar" -> ["", "v0", "postings", "blablacar"]
             entreprise = request.url.path.split("/")[3]
             if entreprise not in reponse_par_entreprise:
                 raise AssertionError(f"Requête inattendue : {request.url}")
-            return reponse_par_entreprise[entreprise]
+
+            reponse = reponse_par_entreprise[entreprise]
+            if isinstance(reponse, Exception):
+                raise reponse  # simule une panne : délai dépassé, connexion impossible...
+            return reponse
 
         return httpx.Client(transport=httpx.MockTransport(faux_serveur))
 

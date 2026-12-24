@@ -10,6 +10,11 @@ from aicandidate.collecte import collecter
 from aicandidate.config import charger_entreprises
 from aicandidate.offres import Offre
 
+# 10 secondes pour se connecter, mais jusqu'à 90 secondes pour lire la réponse :
+# certaines entreprises (Datadog...) mettent longtemps à préparer la liste
+# complète de leurs offres avec leurs descriptions.
+DELAI_HTTP = httpx.Timeout(10, read=90)
+
 LONGUEUR_APERCU = 100
 
 
@@ -48,7 +53,7 @@ def main(argv: list[str] | None = None) -> None:
 
     if arguments.commande == "collecter":
         entreprises = charger_entreprises(arguments.config)
-        with httpx.Client(timeout=30) as client:
+        with httpx.Client(timeout=DELAI_HTTP) as client:
             offres = collecter(entreprises, client=client)
         for offre in offres:
             print(formater_offre(offre))

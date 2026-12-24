@@ -35,3 +35,6 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 # Changer la longueur maximale d'une ligne de code à 100
+
+[project.scripts]
+aicandidate = "aicandidate.cli:main"

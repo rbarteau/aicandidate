@@ -69,16 +69,30 @@ def test_une_entreprise_inexistante_est_ignoree(plateforme, faux_client, caplog)
 
 
 @pytest.mark.parametrize("code", [429, 500, 503])
-def test_signale_les_erreurs_serveur(plateforme, faux_client, code):
-    # Toute erreur HTTP autre qu'un 404 doit lever une exception qui conserve
-    # le code d'origine. Ce test tourne pour chaque code et chaque plateforme (6 cas).
-    provider, _, _ = plateforme
-    client = faux_client({"alpha": httpx.Response(code)})
+def test_une_entreprise_en_erreur_serveur_est_ignoree(plateforme, faux_client, caplog, code):
+    # Une erreur HTTP autre qu'un 404 chez une entreprise ne doit pas interrompre
+    # la collecte : l'entreprise est ignorée, avec un avertissement qui donne le code.
+    # Ce test tourne pour chaque code et chaque plateforme (6 cas).
+    provider, emballer, fabriquer = plateforme
+    client = faux_client(
+        {
+            "alpha": httpx.Response(200, json=emballer([fabriquer()])),
+            "en_erreur": httpx.Response(code),
+            "gamma": httpx.Response(200, json=emballer([fabriquer()])),
+        }
+    )
 
-    with pytest.raises(httpx.HTTPStatusError) as exc_info:
-        provider.fetch_jobs(["alpha"], client=client)
+    offres = provider.fetch_jobs(["alpha", "en_erreur", "gamma"], client=client)
 
-    assert exc_info.value.response.status_code == code
+    # Les offres des autres entreprises sont bien collectées
+    assert len(offres) == 2
+
+    # Un avertissement nomme l'entreprise et conserve le code d'erreur
+    avertissements = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(avertissements) == 1
+    message = avertissements[0].getMessage()
+    assert "en_erreur" in message
+    assert str(code) in message
 
 
 def test_une_entreprise_sans_offre_est_un_cas_normal(plateforme, faux_client, caplog):
@@ -128,3 +142,21 @@ def test_une_offre_invalide_est_ecartee_avec_un_avertissement(plateforme, faux_c
     avertissements = [r for r in caplog.records if r.levelname == "WARNING"]
     assert len(avertissements) == 1
     assert "alpha" in avertissements[0].getMessage()
+
+
+def test_une_entreprise_qui_ne_repond_pas_est_ignoree(plateforme, faux_client, caplog):
+    provider, emballer, fabriquer = plateforme
+    client = faux_client(
+        {
+            "alpha": httpx.Response(200, json=emballer([fabriquer()])),
+            "lente": httpx.ReadTimeout("délai dépassé"),
+            "gamma": httpx.Response(200, json=emballer([fabriquer()])),
+        }
+    )
+
+    offres = provider.fetch_jobs(["alpha", "lente", "gamma"], client=client)
+
+    assert len(offres) == 2
+    avertissements = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(avertissements) == 1
+    assert "lente" in avertissements[0].getMessage()

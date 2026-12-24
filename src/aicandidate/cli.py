@@ -1,4 +1,5 @@
 """Point d'entrée en ligne de commande d'AICandidate."""
+import sys
 
 import argparse
 import logging
@@ -15,8 +16,6 @@ from aicandidate.offres import Offre
 # complète de leurs offres avec leurs descriptions.
 DELAI_HTTP = httpx.Timeout(10, read=90)
 
-LONGUEUR_APERCU = 100
-
 
 def formater_offre(offre: Offre) -> str:
     """Deux lignes lisibles pour afficher une offre dans le terminal."""
@@ -27,15 +26,16 @@ def formater_offre(offre: Offre) -> str:
 
     lieux = ", ".join(offre.lieux) if offre.lieux else "lieu inconnu"
 
-    # La description est sur plusieurs lignes : on l'aplatit pour l'aperçu
-    apercu = " ".join(offre.description.split())
-    if len(apercu) > LONGUEUR_APERCU:
-        apercu = apercu[:LONGUEUR_APERCU] + "..."
-
-    return f"{date} - {offre.entreprise} - {offre.titre} - {lieux} ({offre.url})\n    {apercu}"
+    return f"{date} - {offre.entreprise} - {offre.titre} - {lieux} ({offre.url})"
 
 
 def main(argv: list[str] | None = None) -> None:
+    # Sous Windows, une sortie redirigée vers un fichier utilise par défaut
+    # l'encodage cp1252, incapable d'écrire certains caractères (émojis,
+    # alphabets asiatiques...) présents dans les titres d'offres.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+    
     parser = argparse.ArgumentParser(prog="aicandidate")
     sous_commandes = parser.add_subparsers(dest="commande", required=True)
 

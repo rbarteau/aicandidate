@@ -14,7 +14,7 @@ def fabriquer_offre(**champs):
         "url": "https://exemple.com/1",
         "lieux": ["Paris, France"],
         "date_derniere_publication": datetime(2026, 9, 17, 6, 35, 11, tzinfo=UTC),
-        "description": "Description courte",
+        "description": "Une description d'offre d'emploi.",
     }
     valeurs.update(champs)
     return Offre(**valeurs)
@@ -22,8 +22,7 @@ def fabriquer_offre(**champs):
 
 def test_affiche_toutes_les_informations_de_l_offre():
     assert formater_offre(fabriquer_offre()) == (
-        "2026-09-17 - alpha - Data Scientist - Paris, France (https://exemple.com/1)\n"
-        "    Description courte"
+        "2026-09-17 - alpha - Data Scientist - Paris, France (https://exemple.com/1)"
     )
 
 
@@ -43,24 +42,6 @@ def test_une_offre_sans_lieu_affiche_lieu_inconnu():
     ligne = formater_offre(fabriquer_offre(lieux=[]))
 
     assert " - lieu inconnu (" in ligne
-
-
-def test_met_la_description_sur_une_seule_ligne():
-    ligne = formater_offre(fabriquer_offre(description="Premier paragraphe.\nSecond paragraphe."))
-
-    assert ligne.endswith("\n    Premier paragraphe. Second paragraphe.")
-
-
-def test_tronque_une_description_de_plus_de_100_caracteres():
-    ligne = formater_offre(fabriquer_offre(description="a" * 150))
-
-    assert ligne.endswith("\n    " + "a" * 100 + "...")
-
-
-def test_garde_entiere_une_description_de_100_caracteres_exactement():
-    ligne = formater_offre(fabriquer_offre(description="a" * 100))
-
-    assert ligne.endswith("\n    " + "a" * 100)
 
 
 def test_collecter_affiche_les_offres_et_le_total(tmp_path, monkeypatch, capsys):

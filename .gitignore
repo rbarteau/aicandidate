@@ -16,3 +16,6 @@ dist/
 
 # Réglages de l'éditeur
 .vscode/
+
+# Résultats de test
+offres.txt

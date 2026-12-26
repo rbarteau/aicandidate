@@ -49,9 +49,10 @@ def test_collecter_affiche_seulement_les_offres_recentes(
         "aicandidate.cli.collecter", lambda entreprises, client: [recente, ancienne]
     )
 
-    main(["collecter", "--config", str(config)])
+    main(["collecter", "--config", str(config), "--base", str(tmp_path / "test.db")])
 
     sortie = capsys.readouterr().out
+    assert "Nouvelles offres : 1" in sortie
     assert "Offre récente" in sortie
     assert "Offre ancienne" not in sortie
     assert "Offres collectées : 2 (entreprises interrogées : 1)" in sortie

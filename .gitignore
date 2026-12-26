@@ -19,3 +19,9 @@ dist/
 
 # Résultats de test
 offres.txt
+
+# Données exportées
+donnees/
+
+# Notebooks d'exploration
+notebooks/export_excel.ipynb

@@ -12,6 +12,7 @@ from aicandidate.collecte import collecter
 from aicandidate.config import charger_entreprises
 from aicandidate.filtres import AGE_MAX_PAR_DEFAUT, filtrer_par_date
 from aicandidate.offres import Offre
+from aicandidate.stockage import enregistrer_offres, ouvrir_base
 
 # 10 secondes pour se connecter, mais jusqu'à 90 secondes pour lire la réponse :
 # certaines entreprises (Datadog...) mettent longtemps à préparer la liste
@@ -48,19 +49,32 @@ def main(argv: list[str] | None = None) -> None:
         default=Path("config/entreprises.toml"),
         help="Fichier de configuration des entreprises",
     )
+    commande_collecter.add_argument(
+        "--base",
+        type=Path,
+        default=Path("donnees/aicandidate.db"),
+        help="Base de données des offres",
+    )
 
     arguments = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s : %(message)s")
 
     if arguments.commande == "collecter":
+        maintenant = datetime.now(UTC)
+
         entreprises = charger_entreprises(arguments.config)
         with httpx.Client(timeout=DELAI_HTTP) as client:
             offres = collecter(entreprises, client=client)
 
-        offres_recentes = filtrer_par_date(offres, maintenant=datetime.now(UTC))
+        offres_recentes = filtrer_par_date(offres, maintenant=maintenant)
 
         for offre in offres_recentes:
             print(formater_offre(offre))
         print(f"\nOffres collectées : {len(offres)} (entreprises interrogées : {len(entreprises)})")
         print(f"Offres de moins de {AGE_MAX_PAR_DEFAUT.days} jours : {len(offres_recentes)}")
+        connexion = ouvrir_base(arguments.base)
+
+        nouvelles = enregistrer_offres(connexion, offres_recentes, maintenant=maintenant)
+        connexion.close()
+        print(f"Nouvelles offres : {nouvelles}")

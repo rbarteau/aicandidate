@@ -19,3 +19,6 @@ dist/
 
 # Résultats de test
 offres.txt
+
+# Données exportées
+donnees/

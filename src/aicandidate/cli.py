@@ -3,12 +3,14 @@
 import argparse
 import logging
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
 
 from aicandidate.collecte import collecter
 from aicandidate.config import charger_entreprises
+from aicandidate.filtres import AGE_MAX_PAR_DEFAUT, filtrer_par_date
 from aicandidate.offres import Offre
 
 # 10 secondes pour se connecter, mais jusqu'à 90 secondes pour lire la réponse :
@@ -55,6 +57,10 @@ def main(argv: list[str] | None = None) -> None:
         entreprises = charger_entreprises(arguments.config)
         with httpx.Client(timeout=DELAI_HTTP) as client:
             offres = collecter(entreprises, client=client)
-        for offre in offres:
+
+        offres_recentes = filtrer_par_date(offres, maintenant=datetime.now(UTC))
+
+        for offre in offres_recentes:
             print(formater_offre(offre))
         print(f"\nOffres collectées : {len(offres)} (entreprises interrogées : {len(entreprises)})")
+        print(f"Offres de moins de {AGE_MAX_PAR_DEFAUT.days} jours : {len(offres_recentes)}")

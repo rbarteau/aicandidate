@@ -1,9 +1,12 @@
 import json
+from datetime import UTC, datetime
 from itertools import count
 from pathlib import Path
 
 import httpx
 import pytest
+
+from aicandidate.offres import Offre
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -77,5 +80,27 @@ def offre_lever_minimale():
         }
         brute.update(champs)
         return brute
+
+    return _fabriquer
+
+
+@pytest.fixture
+def fabriquer_offre():
+    """Renvoie une fonction qui fabrique une offre greenhouse valide qui respecte le modèele `Offre`.
+    Une offre complète, dont on peut modifier n'importe quel champ."""
+
+    def _fabriquer(**champs):
+        valeurs = {
+            "plateforme": "greenhouse",
+            "entreprise": "alpha",
+            "id": "1",
+            "titre": "Data Scientist",
+            "url": "https://exemple.com/1",
+            "lieux": ["Paris, France"],
+            "date_derniere_publication": datetime(2026, 9, 17, 6, 35, 11, tzinfo=UTC),
+            "description": "Une description d'offre d'emploi.",
+        }
+        valeurs.update(champs)
+        return Offre(**valeurs)
 
     return _fabriquer

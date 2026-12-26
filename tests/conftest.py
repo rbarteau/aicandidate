@@ -88,12 +88,13 @@ def offre_lever_minimale():
 def fabriquer_offre():
     """Renvoie une fonction qui fabrique une offre greenhouse valide qui respecte le modèele `Offre`.
     Une offre complète, dont on peut modifier n'importe quel champ."""
+    compteur = count(1)
 
     def _fabriquer(**champs):
         valeurs = {
             "plateforme": "greenhouse",
             "entreprise": "alpha",
-            "id": "1",
+            "id": str(next(compteur)),
             "titre": "Data Scientist",
             "url": "https://exemple.com/1",
             "lieux": ["Paris, France"],

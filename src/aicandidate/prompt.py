@@ -35,6 +35,10 @@ des critères ci-dessus.
 pas le type de contrat reste pertinente sur ce critère.
 - En cas de doute, considère l'offre comme pertinente.
 - Juge d'après le contenu de l'offre, pas d'après ce que tu sais de l'entreprise.
+- Juge chaque critère d'après les missions et les compétences décrites dans l'offre, pas \
+d'après son seul intitulé : un même intitulé recouvre des métiers différents selon les entreprises. 
+- N'élimine pas une offre car un outil ou une technologie n'est pas mentionné(e) dans le profil du candidat \
+le candidat peut apprendre de nouveaux outils.
 - La raison est une phrase courte, en français, qui cite l'élément de l'offre qui justifie le \
 verdict.
 </regles>"""

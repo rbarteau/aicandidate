@@ -28,3 +28,6 @@ notebooks/export_excel.ipynb
 
 # Profil du candidat
 config/candidat.toml
+
+# Scripts de test
+scripts/premier_appel.py

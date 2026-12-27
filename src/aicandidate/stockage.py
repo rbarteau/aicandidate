@@ -1,4 +1,8 @@
-"""Enregistrement des offres dans une base SQLite, pour ne jamais traiter deux fois la même."""
+"""Enregistrement des offres et de leurs verdicts dans une base SQLite.
+
+Les verdicts sont dans une table à part : une base créée avant le tri par le LLM reste valide,
+et une offre mise à jour lors d'une collecte garde son verdict.
+"""
 
 import json
 import sqlite3
@@ -6,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from aicandidate.offres import Offre
+from aicandidate.verdict import Verdict
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offres (
@@ -19,7 +24,20 @@ CREATE TABLE IF NOT EXISTS offres (
     description               TEXT NOT NULL,
     premiere_vue              TEXT NOT NULL,   -- date de la première collecte
     PRIMARY KEY (plateforme, entreprise, id)
-)
+);
+
+CREATE TABLE IF NOT EXISTS verdicts (
+    plateforme  TEXT NOT NULL,
+    entreprise  TEXT NOT NULL,
+    id          TEXT NOT NULL,
+    pertinente  INTEGER NOT NULL,   -- 0 ou 1 : SQLite n'a pas de type booléen
+    critere     TEXT,               -- NULL si l'offre est pertinente
+    raison      TEXT NOT NULL,
+    modele      TEXT NOT NULL,      -- le modèle qui a rendu le verdict
+    date        TEXT NOT NULL,
+    PRIMARY KEY (plateforme, entreprise, id),
+    FOREIGN KEY (plateforme, entreprise, id) REFERENCES offres (plateforme, entreprise, id)
+);
 """
 
 # Une offre déjà connue est mise à jour, sauf sa date de première vue
@@ -37,23 +55,52 @@ ON CONFLICT (plateforme, entreprise, id) DO UPDATE SET
     description = excluded.description
 """
 
-LECTURE = """
-SELECT plateforme, entreprise, id, titre, url, lieux, date_derniere_publication, description
-FROM offres
-ORDER BY rowid
+COLONNES_OFFRE = """
+o.plateforme, o.entreprise, o.id, o.titre, o.url, o.lieux, o.date_derniere_publication,
+o.description
+"""
+
+LECTURE = f"SELECT {COLONNES_OFFRE} FROM offres AS o ORDER BY o.rowid"
+
+# Une jointure externe garde les offres sans ligne correspondante dans les verdicts
+LECTURE_SANS_VERDICT = f"""
+SELECT {COLONNES_OFFRE}
+FROM offres AS o
+LEFT JOIN verdicts AS v USING (plateforme, entreprise, id)
+WHERE v.id IS NULL
+ORDER BY o.rowid
+"""
+
+LECTURE_PERTINENTES = f"""
+SELECT {COLONNES_OFFRE}, v.raison
+FROM offres AS o
+JOIN verdicts AS v USING (plateforme, entreprise, id)
+WHERE v.pertinente = 1
+ORDER BY o.rowid
+"""
+
+# Un nouveau verdict remplace l'ancien, par exemple après une modification du prompt
+INSERTION_VERDICT = """
+INSERT INTO verdicts (plateforme, entreprise, id, pertinente, critere, raison, modele, date)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (plateforme, entreprise, id) DO UPDATE SET
+    pertinente = excluded.pertinente,
+    critere = excluded.critere,
+    raison = excluded.raison,
+    modele = excluded.modele,
+    date = excluded.date
 """
 
 
 def ouvrir_base(chemin: str | Path) -> sqlite3.Connection:
-    """Ouvre la base (créée si besoin) et s'assure que la table des offres existe.
+    """Ouvre la base (créée si besoin) et s'assure que ses tables existent.
 
     Le chemin spécial ":memory:" ouvre une base temporaire, en mémoire.
     """
     if str(chemin) != ":memory:":
         Path(chemin).parent.mkdir(parents=True, exist_ok=True)
     connexion = sqlite3.connect(chemin)
-    connexion.execute(SCHEMA)
-    connexion.commit()
+    connexion.executescript(SCHEMA)  # executescript : le schéma contient deux instructions
     return connexion
 
 
@@ -74,6 +121,42 @@ def enregistrer_offres(
 def lire_offres(connexion: sqlite3.Connection) -> list[Offre]:
     """Toutes les offres enregistrées, dans l'ordre où elles ont été vues pour la première fois."""
     return [_depuis_ligne(ligne) for ligne in connexion.execute(LECTURE)]
+
+
+def lire_offres_sans_verdict(connexion: sqlite3.Connection) -> list[Offre]:
+    """Les offres que le LLM n'a pas encore jugées."""
+    return [_depuis_ligne(ligne) for ligne in connexion.execute(LECTURE_SANS_VERDICT)]
+
+
+def enregistrer_verdict(
+    connexion: sqlite3.Connection,
+    offre: Offre,
+    verdict: Verdict,
+    modele: str,
+    maintenant: datetime,
+) -> None:
+    """Enregistre tout de suite le verdict d'une offre : un tri interrompu ne perd rien."""
+    with connexion:
+        connexion.execute(
+            INSERTION_VERDICT,
+            (
+                offre.plateforme,
+                offre.entreprise,
+                offre.id,
+                int(verdict.pertinente),
+                verdict.critere,
+                verdict.raison,
+                modele,
+                maintenant.isoformat(),
+            ),
+        )
+
+
+def lire_offres_pertinentes(connexion: sqlite3.Connection) -> list[tuple[Offre, str]]:
+    """Les offres jugées pertinentes, chacune avec la raison donnée par le LLM."""
+    return [
+        (_depuis_ligne(ligne[:-1]), ligne[-1]) for ligne in connexion.execute(LECTURE_PERTINENTES)
+    ]
 
 
 def _compter_offres(connexion: sqlite3.Connection) -> int:

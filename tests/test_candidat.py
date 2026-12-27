@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from aicandidate.candidat import CriteresCandidat, charger_candidat
-from aicandidate.tri import Critere
+from aicandidate.verdict import Critere
 
 CRITERES_VALIDES = """
 [criteres]

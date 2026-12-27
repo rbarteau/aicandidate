@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from aicandidate.tri import Verdict
+from aicandidate.verdict import Verdict
 
 
 @pytest.mark.parametrize(

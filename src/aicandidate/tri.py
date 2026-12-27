@@ -1,27 +1,57 @@
-from typing import Literal, Self
+"""Le tri des offres par le LLM : chaque offre sans verdict est jugée puis enregistrée."""
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+import logging
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime
 
-Critere = Literal["type_poste", "lieu", "contrat", "experience", "profil", "autre"]
+from aicandidate.classifieur import Classifieur, ErreurClassement
+from aicandidate.stockage import enregistrer_verdict, lire_offres_sans_verdict
+
+logger = logging.getLogger(__name__)
+
+FREQUENCE_PROGRESSION = 50
 
 
-class Verdict(BaseModel):
-    """Le verdict du LLM sur une offre, avec le critère bloquant si elle n'est pas pertinente."""
+@dataclass
+class Bilan:
+    jugees: int = 0
+    pertinentes: int = 0
+    erreurs: int = 0
+    restantes: int = 0
 
-    model_config = ConfigDict(extra="forbid")
 
-    raison: str = Field(
-        description="Une phrase courte, en français, qui explique pourquoi l'offre est pertinente ou non.",
-    )
-    pertinente: bool
-    critere: Critere | None = Field(
-        description="Premier critère qui élimine l'offre ; null si elle est pertinente",
-    )
+def trier_offres(
+    connexion: sqlite3.Connection,
+    classifieur: Classifieur,
+    modele: str,
+    maintenant: datetime,
+    limite: int | None = None,
+) -> Bilan:
+    """Fait juger les offres sans verdict, au plus `limite` d'entre elles.
 
-    @model_validator(mode="after")
-    def verifier_coherence(self) -> Self:
-        if self.pertinente and self.critere is not None:
-            raise ValueError("Une offre pertinente ne peut pas avoir de critère")
-        if not self.pertinente and self.critere is None:
-            raise ValueError("Une offre non pertinente doit avoir un critère")
-        return self
+    Chaque verdict est enregistré dès qu'il est rendu : relancer le tri reprend là où il
+    s'était arrêté. Une offre illisible est ignorée et sera retentée au prochain tri. Les
+    autres erreurs (clé invalide, crédit épuisé, réseau) arrêtent le tri.
+    """
+    offres = lire_offres_sans_verdict(connexion)
+    a_juger = offres if limite is None else offres[:limite]
+    bilan = Bilan(restantes=len(offres) - len(a_juger))
+
+    for numero, offre in enumerate(a_juger, start=1):
+        try:
+            verdict = classifieur.classer(offre)
+        except ErreurClassement as erreur:
+            logger.warning("Offre ignorée : %s", erreur)
+            bilan.erreurs += 1
+            continue
+
+        enregistrer_verdict(connexion, offre, verdict, modele, maintenant)
+        bilan.jugees += 1
+        bilan.pertinentes += verdict.pertinente
+
+        if numero % FREQUENCE_PROGRESSION == 0:
+            logger.info("%d offres sur %d traitées", numero, len(a_juger))
+
+    bilan.restantes += bilan.erreurs
+    return bilan

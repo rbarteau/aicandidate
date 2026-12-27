@@ -17,6 +17,8 @@ dependencies = [
     "httpx",
     "pydantic",
     "beautifulsoup4",
+    "anthropic",
+    "python-dotenv"
 ]
 
 # Ces dépendances ne seront pas forcément installées

@@ -7,6 +7,7 @@ from aicandidate.prompt import construire_systeme, formater_offre_pour_llm
 from aicandidate.verdict import Verdict
 
 MODELE_PAR_DEFAUT = "claude-haiku-5-5"
+EFFORT_PAR_DEFAUT = "low"
 MAX_TOKENS=2000
 
 Effort = Literal["low", "medium", "high"]
@@ -24,7 +25,7 @@ class Classifieur(ABC):
 class ClassifieurClaude(Classifieur):
     """Implémentation du classifieur qui utilise l'API Claude."""
 
-    def __init__(self, candidat: Candidat, client, modele=MODELE_PAR_DEFAUT, effort: Effort = "low"):
+    def __init__(self, candidat: Candidat, client, modele=MODELE_PAR_DEFAUT, effort: Effort = EFFORT_PAR_DEFAUT):
         self.candidat = candidat
         self.client = client
         self.modele = modele

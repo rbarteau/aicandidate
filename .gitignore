@@ -25,3 +25,6 @@ donnees/
 
 # Notebooks d'exploration
 notebooks/export_excel.ipynb
+
+# Profil du candidat
+config/candidat.toml

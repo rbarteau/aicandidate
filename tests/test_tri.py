@@ -10,8 +10,8 @@ from aicandidate.stockage import (
     lire_offres_sans_verdict,
     ouvrir_base,
 )
-from aicandidate.verdict import Verdict
 from aicandidate.tri import Bilan, trier_offres
+from aicandidate.verdict import Verdict
 
 MAINTENANT = datetime(2026, 12, 27, tzinfo=UTC)
 

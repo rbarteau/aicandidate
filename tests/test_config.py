@@ -46,7 +46,7 @@ def test_une_plateforme_inconnue_leve_une_erreur(ecrire_config):
         """
     )
 
-    with pytest.raises(ValidationError, match ="plateforme"):
+    with pytest.raises(ValidationError, match="plateforme"):
         charger_entreprises(fichier)
 
 
@@ -63,7 +63,7 @@ def test_conseil_est_facultatif_et_vaut_false_par_defaut(ecrire_config):
     entreprises = charger_entreprises(fichier)
 
     assert len(entreprises) == 1
-    assert entreprises[0].conseil is False 
+    assert entreprises[0].conseil is False
 
 
 def test_une_cle_inconnue_est_refusee(ecrire_config):
@@ -91,4 +91,3 @@ def test_un_fichier_sans_entreprise_donne_une_liste_vide(ecrire_config):
     entreprises = charger_entreprises(fichier)
 
     assert len(entreprises) == 0
-

@@ -1,0 +1,16 @@
+# Profil et critères du candidat. Copiez ce fichier vers config/candidat.toml (ignoré par Git)
+# et remplacez cet exemple fictif par votre propre description.
+
+profil = """
+Data analyst, 3 ans d'expérience dans la grande distribution : tableaux de bord de suivi des
+ventes, prévision de la demande et analyses de prix. Compétences : SQL, Python, Tableau, dbt.
+Recherche un poste où les analyses de données servent directement les décisions des équipes
+commerciales et marketing.
+"""
+
+[criteres]
+type_poste = "Un poste de data analyst, analytics engineer ou business analyst."
+lieu = "Lyon et sa métropole, ou télétravail complet depuis la France."
+contrat = "CDI."
+experience = "L'offre demande au plus 6 ans d'expérience."
+profil = "Le poste correspond au profil décrit ci-dessus."

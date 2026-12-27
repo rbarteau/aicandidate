@@ -1,7 +1,13 @@
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
+import pytest
+
+from aicandidate.classifieur import EFFORT_PAR_DEFAUT, MODELE_PAR_DEFAUT, Classifieur
 from aicandidate.cli import formater_offre, main
 from aicandidate.filtres import AGE_MAX_PAR_DEFAUT
+from aicandidate.stockage import enregistrer_offres, ouvrir_base
+from aicandidate.verdict import Verdict
 
 
 def test_affiche_toutes_les_informations_de_l_offre(fabriquer_offre):
@@ -57,3 +63,104 @@ def test_collecter_affiche_seulement_les_offres_recentes(
     assert "Offre ancienne" not in sortie
     assert "Offres collectées : 2 (entreprises interrogées : 1)" in sortie
     assert f"Offres de moins de {AGE_MAX_PAR_DEFAUT.days} jours : 1" in sortie
+
+
+class FauxClassifieur(Classifieur):
+    """Juge pertinentes les offres dont le titre contient « Data »."""
+
+    def classer(self, offre):
+        if "Data" in offre.titre:
+            return Verdict(raison="Poste data à Paris.", pertinente=True, critere=None)
+        return Verdict(raison="Poste commercial.", pertinente=False, critere="type_poste")
+
+
+@pytest.fixture
+def base_avec_offres(tmp_path, fabriquer_offre):
+    chemin = tmp_path / "test.db"
+    connexion = ouvrir_base(chemin)
+    offres = [fabriquer_offre(titre="Data Scientist"), fabriquer_offre(titre="Commercial")]
+    enregistrer_offres(connexion, offres, maintenant=datetime.now(UTC))
+    connexion.close()
+    return chemin
+
+
+@pytest.fixture
+def faux_classifieur(monkeypatch):
+    """Remplace le vrai classifieur et retient les options reçues : aucun appel au LLM."""
+    options = {}
+
+    def _creer(chemin_candidat, modele, effort):
+        options.update(candidat=chemin_candidat, modele=modele, effort=effort)
+        return FauxClassifieur()
+
+    monkeypatch.setattr("aicandidate.cli.creer_classifieur", _creer)
+    return options
+
+
+def test_trier_juge_les_offres_et_affiche_le_bilan(base_avec_offres, faux_classifieur, capsys):
+    main(["trier", "--base", str(base_avec_offres)])
+
+    sortie = capsys.readouterr().out
+    assert "Offres jugées : 2 (pertinentes : 1)" in sortie
+    assert "Offres ignorées après une erreur : 0" in sortie
+    assert "Offres restant à juger : 0" in sortie
+
+
+def test_trier_respecte_la_limite(base_avec_offres, faux_classifieur, capsys):
+    main(["trier", "--base", str(base_avec_offres), "--limite", "1"])
+
+    sortie = capsys.readouterr().out
+    assert "Offres jugées : 1" in sortie
+    assert "Offres restant à juger : 1" in sortie
+
+
+def test_trier_options_par_defaut(base_avec_offres, faux_classifieur):
+    main(["trier", "--base", str(base_avec_offres)])
+
+    assert faux_classifieur == {
+        "candidat": Path("config/candidat.toml"),
+        "modele": MODELE_PAR_DEFAUT,
+        "effort": EFFORT_PAR_DEFAUT,
+    }
+
+
+def test_trier_transmet_les_options_choisies(base_avec_offres, faux_classifieur, tmp_path):
+    main(
+        [
+            "trier",
+            "--base",
+            str(base_avec_offres),
+            "--candidat",
+            str(tmp_path / "moi.toml"),
+            "--modele",
+            "autre-modele",
+            "--effort",
+            "high",
+        ]
+    )
+
+    assert faux_classifieur == {
+        "candidat": tmp_path / "moi.toml",
+        "modele": "autre-modele",
+        "effort": "high",
+    }
+
+
+def test_effort_inconnu_refuse(base_avec_offres, faux_classifieur):
+    with pytest.raises(SystemExit):
+        main(["trier", "--base", str(base_avec_offres), "--effort", "maximal"])
+
+
+def test_pertinentes_affiche_seulement_les_offres_retenues_avec_leur_raison(
+    base_avec_offres, faux_classifieur, capsys
+):
+    main(["trier", "--base", str(base_avec_offres)])
+    capsys.readouterr()  # on vide la sortie du tri
+
+    main(["pertinentes", "--base", str(base_avec_offres)])
+
+    sortie = capsys.readouterr().out
+    assert "Data Scientist" in sortie
+    assert "    Poste data à Paris." in sortie
+    assert "Commercial" not in sortie
+    assert "Offres pertinentes : 1" in sortie

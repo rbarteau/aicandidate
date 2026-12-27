@@ -1,0 +1,131 @@
+from types import SimpleNamespace
+
+import pytest
+
+from aicandidate.candidat import Candidat, CriteresCandidat
+from aicandidate.classifieur import (
+    MODELE_PAR_DEFAUT,
+    Classifieur,
+    ClassifieurClaude,
+    ErreurClassement,
+)
+from aicandidate.prompt import construire_systeme, formater_offre_pour_llm
+from aicandidate.verdict import Verdict
+
+VERDICT = Verdict(raison="Poste à Londres.", pertinente=False, critere="lieu")
+
+
+class FauxClientAnthropic:
+    """Imite client.messages.parse() du SDK : enregistre chaque appel et renvoie une réponse prévue.
+
+    Aucun appel réseau, donc aucun coût : le vrai SDK n'est testé que par l'évaluation.
+    """
+
+    def __init__(self, verdict, stop_reason):
+        self.verdict = verdict
+        self.stop_reason = stop_reason
+        self.appels = []
+        self.messages = self  # pour que client.messages.parse(...) fonctionne
+
+    def parse(self, **parametres):
+        self.appels.append(parametres)
+        return SimpleNamespace(parsed_output=self.verdict, stop_reason=self.stop_reason)
+
+
+@pytest.fixture
+def faux_anthropic():
+    def _fabriquer(verdict=VERDICT, stop_reason="end_turn"):
+        return FauxClientAnthropic(verdict, stop_reason)
+
+    return _fabriquer
+
+
+@pytest.fixture
+def candidat():
+    return Candidat(
+        profil="Data scientist.",
+        criteres=CriteresCandidat(
+            type_poste="Data scientist.",
+            lieu="Paris.",
+            contrat="CDI.",
+            experience="Au plus 5 ans.",
+            profil="Correspond au profil.",
+        ),
+    )
+
+
+def test_classifieur_claude_est_un_classifieur(candidat, faux_anthropic):
+    assert isinstance(ClassifieurClaude(candidat, client=faux_anthropic()), Classifieur)
+
+
+def test_renvoie_le_verdict_du_llm(candidat, faux_anthropic, fabriquer_offre):
+    classifieur = ClassifieurClaude(candidat, client=faux_anthropic())
+
+    assert classifieur.classer(fabriquer_offre()) == VERDICT
+
+
+def test_envoie_le_prompt_systeme_du_candidat(candidat, faux_anthropic, fabriquer_offre):
+    client = faux_anthropic()
+
+    ClassifieurClaude(candidat, client=client).classer(fabriquer_offre())
+
+    assert client.appels[0]["system"] == construire_systeme(candidat)
+
+
+def test_envoie_l_offre_en_message_utilisateur(candidat, faux_anthropic, fabriquer_offre):
+    client = faux_anthropic()
+    offre = fabriquer_offre(titre="Data Analyst")
+
+    ClassifieurClaude(candidat, client=client).classer(offre)
+
+    assert client.appels[0]["messages"] == [
+        {"role": "user", "content": formater_offre_pour_llm(offre)}
+    ]
+
+
+def test_demande_une_reponse_au_format_verdict(candidat, faux_anthropic, fabriquer_offre):
+    client = faux_anthropic()
+
+    ClassifieurClaude(candidat, client=client).classer(fabriquer_offre())
+
+    assert client.appels[0]["output_format"] is Verdict
+
+
+def test_modele_par_defaut_et_modele_choisi(candidat, faux_anthropic, fabriquer_offre):
+    client_defaut, client_choisi = faux_anthropic(), faux_anthropic()
+
+    ClassifieurClaude(candidat, client=client_defaut).classer(fabriquer_offre())
+    ClassifieurClaude(candidat, client=client_choisi, modele="autre-modele").classer(
+        fabriquer_offre()
+    )
+
+    assert client_defaut.appels[0]["model"] == MODELE_PAR_DEFAUT
+    assert client_choisi.appels[0]["model"] == "autre-modele"
+
+
+def test_un_appel_par_offre(candidat, faux_anthropic, fabriquer_offre):
+    client = faux_anthropic()
+    classifieur = ClassifieurClaude(candidat, client=client)
+
+    for _ in range(3):
+        classifieur.classer(fabriquer_offre())
+
+    assert len(client.appels) == 3
+
+
+def test_reponse_illisible_leve_une_erreur(candidat, faux_anthropic, fabriquer_offre):
+    # Par exemple quand la réponse est coupée par la limite de tokens
+    client = faux_anthropic(verdict=None, stop_reason="max_tokens")
+
+    with pytest.raises(ErreurClassement, match="max_tokens"):
+        ClassifieurClaude(candidat, client=client).classer(fabriquer_offre())
+
+
+def test_effort_par_defaut_et_effort_choisi(candidat, faux_anthropic, fabriquer_offre):
+    client_defaut, client_choisi = faux_anthropic(), faux_anthropic()
+
+    ClassifieurClaude(candidat, client=client_defaut).classer(fabriquer_offre())
+    ClassifieurClaude(candidat, client=client_choisi, effort="high").classer(fabriquer_offre())
+
+    assert client_defaut.appels[0]["output_config"] == {"effort": "low"}
+    assert client_choisi.appels[0]["output_config"] == {"effort": "high"}

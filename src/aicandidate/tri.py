@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from aicandidate.classifieur import Classifieur, ErreurClassement
-from aicandidate.stockage import enregistrer_verdict, lire_offres_sans_verdict
+from aicandidate.stockage import enregistrer_verdict, lire_offres_a_juger
 
 logger = logging.getLogger(__name__)
 
@@ -24,17 +24,17 @@ class Bilan:
 def trier_offres(
     connexion: sqlite3.Connection,
     classifieur: Classifieur,
-    modele: str,
     maintenant: datetime,
     limite: int | None = None,
 ) -> Bilan:
-    """Fait juger les offres sans verdict, au plus `limite` d'entre elles.
+    """Fait juger les offres sans verdict à jour, au plus `limite` d'entre elles.
 
-    Chaque verdict est enregistré dès qu'il est rendu : relancer le tri reprend là où il
+    Un verdict est à jour s'il porte l'empreinte actuelle du classifieur : modifier le profil,
+    les critères, le prompt, le modèle ou l'effort périme tous les verdicts. Chaque verdict est enregistré dès qu'il est rendu : relancer le tri reprend là où il
     s'était arrêté. Une offre illisible est ignorée et sera retentée au prochain tri. Les
     autres erreurs (clé invalide, crédit épuisé, réseau) arrêtent le tri.
     """
-    offres = lire_offres_sans_verdict(connexion)
+    offres = lire_offres_a_juger(connexion, classifieur.empreinte)
     a_juger = offres if limite is None else offres[:limite]
     bilan = Bilan(restantes=len(offres) - len(a_juger))
 
@@ -46,7 +46,9 @@ def trier_offres(
             bilan.erreurs += 1
             continue
 
-        enregistrer_verdict(connexion, offre, verdict, modele, maintenant)
+        enregistrer_verdict(
+            connexion, offre, verdict, classifieur.modele, classifieur.empreinte, maintenant
+        )
         bilan.jugees += 1
         bilan.pertinentes += verdict.pertinente
 

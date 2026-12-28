@@ -85,7 +85,7 @@ def _analyser_arguments(argv: list[str] | None) -> argparse.Namespace:
     )
 
     commande_trier = sous_commandes.add_parser(
-        "trier", help="Fait juger par le LLM les offres qui n'ont pas encore de verdict"
+        "trier", help="Fait juger par le LLM les offres sans verdict à jour"
     )
     commande_trier.add_argument(
         "--candidat",
@@ -146,7 +146,6 @@ def _trier(arguments: argparse.Namespace) -> None:
         bilan = trier_offres(
             connexion,
             classifieur,
-            modele=arguments.modele,
             maintenant=datetime.now(UTC),
             limite=arguments.limite,
         )

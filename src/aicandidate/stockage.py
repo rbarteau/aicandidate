@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS verdicts (
     critere     TEXT,               -- NULL si l'offre est pertinente
     raison      TEXT NOT NULL,
     modele      TEXT NOT NULL,      -- le modèle qui a rendu le verdict
+    empreinte   TEXT,               -- l'empreinte du prompt ; NULL pour les anciens verdicts
     date        TEXT NOT NULL,
     PRIMARY KEY (plateforme, entreprise, id),
     FOREIGN KEY (plateforme, entreprise, id) REFERENCES offres (plateforme, entreprise, id)
@@ -62,12 +63,13 @@ o.description
 
 LECTURE = f"SELECT {COLONNES_OFFRE} FROM offres AS o ORDER BY o.rowid"
 
-# Une jointure externe garde les offres sans ligne correspondante dans les verdicts
-LECTURE_SANS_VERDICT = f"""
+# La jointure externe garde les offres sans verdict. « IS NOT » compare aussi les NULL :
+# un ancien verdict, sans empreinte, est considéré comme périmé.
+LECTURE_A_JUGER = f"""
 SELECT {COLONNES_OFFRE}
 FROM offres AS o
 LEFT JOIN verdicts AS v USING (plateforme, entreprise, id)
-WHERE v.id IS NULL
+WHERE v.id IS NULL OR v.empreinte IS NOT ?
 ORDER BY o.rowid
 """
 
@@ -81,13 +83,16 @@ ORDER BY o.rowid
 
 # Un nouveau verdict remplace l'ancien, par exemple après une modification du prompt
 INSERTION_VERDICT = """
-INSERT INTO verdicts (plateforme, entreprise, id, pertinente, critere, raison, modele, date)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO verdicts (
+    plateforme, entreprise, id, pertinente, critere, raison, modele, empreinte, date
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (plateforme, entreprise, id) DO UPDATE SET
     pertinente = excluded.pertinente,
     critere = excluded.critere,
     raison = excluded.raison,
     modele = excluded.modele,
+    empreinte = excluded.empreinte,
     date = excluded.date
 """
 
@@ -101,6 +106,7 @@ def ouvrir_base(chemin: str | Path) -> sqlite3.Connection:
         Path(chemin).parent.mkdir(parents=True, exist_ok=True)
     connexion = sqlite3.connect(chemin)
     connexion.executescript(SCHEMA)  # executescript : le schéma contient deux instructions
+    _ajouter_colonne_empreinte(connexion)
     return connexion
 
 
@@ -123,9 +129,9 @@ def lire_offres(connexion: sqlite3.Connection) -> list[Offre]:
     return [_depuis_ligne(ligne) for ligne in connexion.execute(LECTURE)]
 
 
-def lire_offres_sans_verdict(connexion: sqlite3.Connection) -> list[Offre]:
-    """Les offres que le LLM n'a pas encore jugées."""
-    return [_depuis_ligne(ligne) for ligne in connexion.execute(LECTURE_SANS_VERDICT)]
+def lire_offres_a_juger(connexion: sqlite3.Connection, empreinte: str) -> list[Offre]:
+    """Les offres sans verdict, ou dont le verdict a été rendu avec une autre empreinte."""
+    return [_depuis_ligne(ligne) for ligne in connexion.execute(LECTURE_A_JUGER, (empreinte,))]
 
 
 def enregistrer_verdict(
@@ -133,6 +139,7 @@ def enregistrer_verdict(
     offre: Offre,
     verdict: Verdict,
     modele: str,
+    empreinte: str,
     maintenant: datetime,
 ) -> None:
     """Enregistre tout de suite le verdict d'une offre : un tri interrompu ne perd rien."""
@@ -147,6 +154,7 @@ def enregistrer_verdict(
                 verdict.critere,
                 verdict.raison,
                 modele,
+                empreinte,
                 maintenant.isoformat(),
             ),
         )
@@ -157,6 +165,14 @@ def lire_offres_pertinentes(connexion: sqlite3.Connection) -> list[tuple[Offre, 
     return [
         (_depuis_ligne(ligne[:-1]), ligne[-1]) for ligne in connexion.execute(LECTURE_PERTINENTES)
     ]
+
+
+def _ajouter_colonne_empreinte(connexion: sqlite3.Connection) -> None:
+    """Migration : ajoute la colonne empreinte à une table de verdicts créée avant elle."""
+    colonnes = {colonne[1] for colonne in connexion.execute("PRAGMA table_info(verdicts)")}
+    if "empreinte" not in colonnes:
+        with connexion:
+            connexion.execute("ALTER TABLE verdicts ADD COLUMN empreinte TEXT")
 
 
 def _compter_offres(connexion: sqlite3.Connection) -> int:

@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -167,3 +168,38 @@ def test_pertinentes_affiche_seulement_les_offres_retenues_avec_leur_raison(
     assert "    Poste data à Paris." in sortie
     assert "Commercial" not in sortie
     assert "Offres pertinentes : 1" in sortie
+
+
+def test_evaluer_ecrit_le_rapport(tmp_path, faux_classifieur, capsys):
+    jeu = tmp_path / "jeu.jsonl"
+    exemples = [
+        {"titre": "Data Scientist", "pertinente": True, "critere_bloquant": None},
+        {"titre": "Commercial", "pertinente": False, "critere_bloquant": "type_poste"},
+    ]
+    jeu.write_text(
+        "\n".join(
+            json.dumps(
+                {
+                    "cle": f"lever:alpha:{numero}",
+                    "entreprise": "Alpha",
+                    "conseil": False,
+                    "lieux": ["Paris"],
+                    "date_publication": None,
+                    "url": "https://exemple.com",
+                    "description": "Une offre.",
+                }
+                | exemple
+            )
+            for numero, exemple in enumerate(exemples)
+        ),
+        encoding="utf-8",
+    )
+    rapport = tmp_path / "resultats" / "rapport.md"
+
+    main(["evaluer", "--jeu", str(jeu), "--rapport", str(rapport), "--passages", "2"])
+
+    sortie = capsys.readouterr().out
+    assert "Précision : 100%" in sortie
+    assert "Rappel : 100%" in sortie
+    assert "Offres instables : 0 sur 2" in sortie
+    assert "Passages : 2 par offre" in rapport.read_text(encoding="utf-8")

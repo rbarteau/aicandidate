@@ -19,6 +19,7 @@ from aicandidate.classifieur import (
 )
 from aicandidate.collecte import collecter
 from aicandidate.config import charger_entreprises
+from aicandidate.evaluation import charger_jeu, evaluer, pourcentage, rediger_rapport
 from aicandidate.filtres import AGE_MAX_PAR_DEFAUT, filtrer_par_date
 from aicandidate.offres import Offre
 from aicandidate.stockage import enregistrer_offres, lire_offres_pertinentes, ouvrir_base
@@ -70,6 +71,8 @@ def main(argv: list[str] | None = None) -> None:
         _trier(arguments)
     elif arguments.commande == "pertinentes":
         _afficher_pertinentes(arguments)
+    elif arguments.commande == "evaluer":
+        _evaluer(arguments)
 
 
 def _analyser_arguments(argv: list[str] | None) -> argparse.Namespace:
@@ -88,29 +91,51 @@ def _analyser_arguments(argv: list[str] | None) -> argparse.Namespace:
         "trier", help="Fait juger par le LLM les offres sans verdict à jour"
     )
     commande_trier.add_argument(
-        "--candidat",
-        type=Path,
-        default=Path("config/candidat.toml"),
-        help="Profil et critères du candidat",
-    )
-    commande_trier.add_argument(
         "--limite", type=int, default=None, help="Nombre maximal d'offres à juger"
-    )
-    commande_trier.add_argument("--modele", default=MODELE_PAR_DEFAUT, help="Modèle à utiliser")
-    commande_trier.add_argument(
-        "--effort",
-        choices=["low", "medium", "high"],
-        default=EFFORT_PAR_DEFAUT,
-        help="Effort de réflexion du modèle",
     )
 
     commande_pertinentes = sous_commandes.add_parser(
         "pertinentes", help="Affiche les offres jugées pertinentes"
     )
 
+    commande_evaluer = sous_commandes.add_parser(
+        "evaluer", help="Mesure la qualité du tri sur le jeu d'évaluation étiqueté"
+    )
+    commande_evaluer.add_argument(
+        "--jeu",
+        type=Path,
+        default=Path("evaluation/jeu_evaluation.jsonl"),
+        help="Jeu d'évaluation étiqueté",
+    )
+    commande_evaluer.add_argument(
+        "--passages", type=int, default=3, help="Nombre de passages par offre"
+    )
+    commande_evaluer.add_argument(
+        "--rapport",
+        type=Path,
+        default=Path("evaluation/resultats.md"),
+        help="Fichier où écrire le rapport",
+    )
+
     for commande in (commande_collecter, commande_trier, commande_pertinentes):
         commande.add_argument(
             "--base", type=Path, default=BASE_PAR_DEFAUT, help="Base de données des offres"
+        )
+
+    # Les commandes qui appellent le LLM partagent les mêmes réglages
+    for commande in (commande_trier, commande_evaluer):
+        commande.add_argument(
+            "--candidat",
+            type=Path,
+            default=Path("config/candidat.toml"),
+            help="Profil et critères du candidat",
+        )
+        commande.add_argument("--modele", default=MODELE_PAR_DEFAUT, help="Modèle à utiliser")
+        commande.add_argument(
+            "--effort",
+            choices=["low", "medium", "high"],
+            default=EFFORT_PAR_DEFAUT,
+            help="Effort de réflexion du modèle",
         )
 
     return parser.parse_args(argv)
@@ -166,3 +191,23 @@ def _afficher_pertinentes(arguments: argparse.Namespace) -> None:
         print(formater_offre(offre))
         print(f"    {raison}")
     print(f"\nOffres pertinentes : {len(pertinentes)}")
+
+
+def _evaluer(arguments: argparse.Namespace) -> None:
+    exemples = charger_jeu(arguments.jeu)
+    classifieur = creer_classifieur(arguments.candidat, arguments.modele, arguments.effort)
+
+    evaluation = evaluer(
+        exemples, classifieur, passages=arguments.passages, maintenant=datetime.now(UTC)
+    )
+
+    arguments.rapport.parent.mkdir(parents=True, exist_ok=True)
+    arguments.rapport.write_text(rediger_rapport(evaluation), encoding="utf-8")
+
+    majorite = evaluation.metriques_majoritaires
+    print(f"Précision : {pourcentage(majorite.precision)}")
+    print(f"Rappel : {pourcentage(majorite.rappel)}")
+    print(f"Offres instables : {len(evaluation.instables)} sur {len(exemples)}")
+    if (cout := evaluation.cout_dollars) is not None:
+        print(f"Coût estimé : {cout:.3f} $")
+    print(f"Rapport écrit dans {arguments.rapport}")

@@ -30,7 +30,11 @@ class FauxClientAnthropic:
 
     def parse(self, **parametres):
         self.appels.append(parametres)
-        return SimpleNamespace(parsed_output=self.verdict, stop_reason=self.stop_reason)
+        return SimpleNamespace(
+            parsed_output=self.verdict,
+            stop_reason=self.stop_reason,
+            usage=SimpleNamespace(input_tokens=1000, output_tokens=50),
+        )
 
 
 @pytest.fixture
@@ -181,3 +185,22 @@ def test_empreinte_courte_et_hexadecimale():
 def test_empreinte_distingue_le_decoupage_des_elements():
     # Sans séparateur, ("ab", "c") et ("a", "bc") donneraient le même texte « abc »
     assert calculer_empreinte("ab", "c") != calculer_empreinte("a", "bc")
+
+
+def test_compte_les_tokens_consommes(candidat, faux_anthropic, fabriquer_offre):
+    classifieur = ClassifieurClaude(candidat, client=faux_anthropic())
+
+    classifieur.classer(fabriquer_offre())
+    classifieur.classer(fabriquer_offre())
+
+    assert (classifieur.tokens_entree, classifieur.tokens_sortie) == (2000, 100)
+
+
+def test_compte_aussi_les_tokens_d_une_reponse_illisible(candidat, faux_anthropic, fabriquer_offre):
+    # Une réponse coupée est quand même facturée
+    classifieur = ClassifieurClaude(candidat, client=faux_anthropic(verdict=None))
+
+    with pytest.raises(ErreurClassement):
+        classifieur.classer(fabriquer_offre())
+
+    assert classifieur.tokens_sortie == 50

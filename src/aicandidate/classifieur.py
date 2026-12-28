@@ -24,6 +24,9 @@ class Classifieur(ABC):
 
     modele: str
     empreinte: str
+    # Tokens consommés depuis la création du classifieur, pour mesurer le coût
+    tokens_entree: int = 0
+    tokens_sortie: int = 0
 
     @abstractmethod
     def classer(self, offre: Offre) -> Verdict:
@@ -61,6 +64,9 @@ class ClassifieurClaude(Classifieur):
             output_format=Verdict,
             output_config={"effort": self.effort},  # effort de parsing : low, medium ou high
         )
+
+        self.tokens_entree += reponse.usage.input_tokens
+        self.tokens_sortie += reponse.usage.output_tokens
 
         if reponse.parsed_output is None:
             raise ErreurClassement(

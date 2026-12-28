@@ -8,6 +8,7 @@ from aicandidate.classifieur import (
     Classifieur,
     ClassifieurClaude,
     ErreurClassement,
+    calculer_empreinte,
 )
 from aicandidate.prompt import construire_systeme, formater_offre_pour_llm
 from aicandidate.verdict import Verdict
@@ -129,3 +130,54 @@ def test_effort_par_defaut_et_effort_choisi(candidat, faux_anthropic, fabriquer_
 
     assert client_defaut.appels[0]["output_config"] == {"effort": "low"}
     assert client_choisi.appels[0]["output_config"] == {"effort": "high"}
+
+
+# À ajouter à la fin de tests/test_classifieur.py,
+# et ajouter calculer_empreinte à l'import depuis aicandidate.classifieur.
+
+
+def test_meme_configuration_meme_empreinte(candidat, faux_anthropic):
+    premier = ClassifieurClaude(candidat, client=faux_anthropic())
+    second = ClassifieurClaude(candidat, client=faux_anthropic())
+
+    assert premier.empreinte == second.empreinte
+
+
+@pytest.mark.parametrize(
+    "changement",
+    [
+        {"modele": "autre-modele"},
+        {"effort": "high"},
+    ],
+    ids=["modele", "effort"],
+)
+def test_changer_le_modele_ou_l_effort_change_l_empreinte(candidat, faux_anthropic, changement):
+    reference = ClassifieurClaude(candidat, client=faux_anthropic())
+    modifie = ClassifieurClaude(candidat, client=faux_anthropic(), **changement)
+
+    assert modifie.empreinte != reference.empreinte
+
+
+def test_changer_le_profil_ou_un_critere_change_l_empreinte(candidat, faux_anthropic):
+    reference = ClassifieurClaude(candidat, client=faux_anthropic())
+    autre_profil = candidat.model_copy(update={"profil": "Data analyst."})
+    autre_critere = candidat.model_copy(
+        update={"criteres": candidat.criteres.model_copy(update={"lieu": "Lyon."})}
+    )
+
+    assert ClassifieurClaude(autre_profil, client=faux_anthropic()).empreinte != reference.empreinte
+    assert ClassifieurClaude(autre_critere, client=faux_anthropic()).empreinte != (
+        reference.empreinte
+    )
+
+
+def test_empreinte_courte_et_hexadecimale():
+    empreinte = calculer_empreinte("prompt", "modele")
+
+    assert len(empreinte) == 12
+    assert set(empreinte) <= set("0123456789abcdef")
+
+
+def test_empreinte_distingue_le_decoupage_des_elements():
+    # Sans séparateur, ("ab", "c") et ("a", "bc") donneraient le même texte « abc »
+    assert calculer_empreinte("ab", "c") != calculer_empreinte("a", "bc")

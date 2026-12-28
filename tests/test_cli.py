@@ -68,6 +68,9 @@ def test_collecter_affiche_seulement_les_offres_recentes(
 class FauxClassifieur(Classifieur):
     """Juge pertinentes les offres dont le titre contient « Data »."""
 
+    modele = "faux-modele"
+    empreinte = "v1"
+
     def classer(self, offre):
         if "Data" in offre.titre:
             return Verdict(raison="Poste data à Paris.", pertinente=True, critere=None)

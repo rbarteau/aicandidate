@@ -1,3 +1,5 @@
+import hashlib
+import json
 from abc import ABC, abstractmethod
 from typing import Literal
 
@@ -20,6 +22,9 @@ class ErreurClassement(Exception):
 class Classifieur(ABC):
     """Classe abstraite qui définit l'interface d'un classifieur de candidatures."""
 
+    modele: str
+    empreinte: str
+
     @abstractmethod
     def classer(self, offre: Offre) -> Verdict:
         """Renvoie le verdict du LLM sur une offre, en respectant le format de la classe Verdict."""
@@ -40,6 +45,12 @@ class ClassifieurClaude(Classifieur):
         self.modele = modele
         self.prompt_systeme = construire_systeme(candidat)
         self.effort = effort
+        self.empreinte = calculer_empreinte(
+            self.prompt_systeme,
+            modele,
+            effort,
+            json.dumps(Verdict.model_json_schema(), sort_keys=True),
+        )
 
     def classer(self, offre: Offre) -> Verdict:
         reponse = self.client.messages.parse(
@@ -57,3 +68,9 @@ class ClassifieurClaude(Classifieur):
             )
 
         return reponse.parsed_output
+
+
+def calculer_empreinte(*elements: str) -> str:
+    """Un hachage court des éléments : il change dès que l'un d'eux change, même d'un caractère."""
+    contenu = "\x00".join(elements)  # un séparateur qui ne peut pas apparaître dans le texte
+    return hashlib.sha256(contenu.encode("utf-8")).hexdigest()[:12]

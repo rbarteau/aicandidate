@@ -9,7 +9,7 @@ build-backend = "hatchling.build"
 [project]
 name = "aicandidate"
 # Format de versionning MAJEUR.MINEUR.CORRECTIF
-version = "0.1.0"
+version = "1.0.0"
 # pip refusera d'installer si la version est inférieure
 requires-python = ">=3.13"
 # remplace le requirements : ne lister que les dépendances nécessaires

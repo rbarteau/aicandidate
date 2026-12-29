@@ -12,6 +12,7 @@
 # --- Greenhouse --------------------------------------------------------------
 
 [[entreprises]]
+# Va renvoyer un warning car a changé de plateforme de recrutement
 nom = "Doctolib"
 plateforme = "greenhouse"
 identifiant = "doctolib"

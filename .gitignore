@@ -19,6 +19,7 @@ dist/
 
 # Résultats de test
 offres.txt
+pertinentes.txt
 
 # Données exportées
 donnees/
